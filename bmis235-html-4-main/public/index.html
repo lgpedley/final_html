@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<!--
+  Gentle Plate: a judgment-free food tracker
+  Author: Grace Pedley · BMIS 235
+  All data is saved in this browser only (localStorage). Nothing is sent anywhere.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gentle Plate</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24301A">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gentle Plate">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Rubik+Bubbles&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fuel.css">
+</head>
+<body data-theme="bubblegum" class="mag">
+<!-- Hand-drawn sketch icons in the site palette. Strokes use currentColor so they match the text around them. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="sketch" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+  </defs>
+  <symbol id="i-plate" viewBox="0 0 32 32"><g filter="url(#sketch)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="9" fill="#FFF9E6" stroke="#6E1F2E"/><circle cx="16" cy="16" r="5.5" stroke="#6E1F2E"/><path d="M2 5v5c0 1.5 1 2.5 2 2.5S6 11.5 6 10V5M4 5v22M29 27V5c-2.5 2-3 7-1 10h1"/></g></symbol>
+  <symbol id="i-heart" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 27S5 20.5 5 13a6 6 0 0 1 11-3.3A6 6 0 0 1 27 13c0 7.5-11 14-11 14z" fill="#6E1F2E"/></g></symbol>
+  <symbol id="i-bread" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 14c-3 0-4-7 2-8.5C12 4 20 4 23 5.5c6 1.5 5 8.5 2 8.5v12H7z" fill="#FFF9E6"/><path d="M10 13.5c-1.5 0-2-4 1-5 3-1 8-1 10 0 3 1 2.5 5 1 5v10H10z" fill="#FFF9E6" stroke-width="1.2"/></g></symbol>
+  <symbol id="i-fish" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M25 16l5-5v10z" fill="#BFD7EA"/><path d="M4 16c4-7 15-8 21 0-6 8-17 7-21 0z" fill="#BFD7EA"/><path d="M13 11.5c1.5 2.5 1.5 6.5 0 9" fill="none"/><circle cx="9" cy="14.5" r="1" fill="currentColor"/></g></symbol>
+  <symbol id="i-broccoli" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 17l-2 11h10l-2-11z" fill="#DCE4D0"/><circle cx="10" cy="13" r="5" fill="#9CB08A"/><circle cx="22" cy="13" r="5" fill="#9CB08A"/><circle cx="16" cy="9" r="6" fill="#9CB08A"/><circle cx="16" cy="15" r="4.5" fill="#9CB08A"/></g></symbol>
+  <symbol id="i-strawberry" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 29C10 26 5 19 6 13c1-3 5-4 10-4s9 1 10 4c1 6-4 13-10 16z" fill="#B5475D"/><path d="M9 9l3-5 4 3 4-3 3 5-7 2z" fill="#9CB08A"/><g fill="#FFF9E6" stroke="none"><circle cx="12" cy="15" r="1"/><circle cx="19" cy="14" r="1"/><circle cx="15.5" cy="19" r="1"/><circle cx="20" cy="20" r="1"/><circle cx="12" cy="21" r="1"/><circle cx="16" cy="24.5" r="1"/></g></g></symbol>
+  <symbol id="i-cheese" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 25V14L25 7l4 7v11z" fill="#F2D98A"/><path d="M3 14h26" fill="none"/><circle cx="10" cy="19.5" r="2" fill="#FFF9E6"/><circle cx="20" cy="21" r="2.5" fill="#FFF9E6"/><circle cx="24.5" cy="17" r="1.2" fill="#FFF9E6"/></g></symbol>
+  <symbol id="i-chili" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 25c9 2 18-4 20-14 .5-2 3.5-1.5 3 .5C26.5 23 17 30 6 27c-2-.5-2-2-1-2z" fill="#6E1F2E"/><path d="M25.5 11c0-3 1-5 3.5-6" fill="none" stroke="#6E1F2E" stroke-width="2.2"/></g></symbol>
+  <symbol id="i-chart" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="5" y="17" width="5" height="10" fill="#9CB08A"/><rect x="13.5" y="11" width="5" height="16" fill="#6E1F2E"/><rect x="22" y="6" width="5" height="21" fill="#6E1F2E"/><path d="M3 27h26" fill="none"/></g></symbol>
+  <symbol id="i-bulb" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16 4a8 8 0 0 0-5 14c1 1 1.5 2 1.5 4h7c0-2 .5-3 1.5-4A8 8 0 0 0 16 4z" fill="#F2D98A"/><path d="M12.5 25h7M13.5 28h5M16 22v-5" fill="none"/></g></symbol>
+  <symbol id="i-rainbow" viewBox="0 0 32 32"><g filter="url(#sketch)" fill="none" stroke-linecap="round" stroke-width="3"><path d="M4 25a12 12 0 0 1 24 0" stroke="#6E1F2E"/><path d="M8 25a8 8 0 0 1 16 0" stroke="#BFD7EA"/><path d="M12 25a4 4 0 0 1 8 0" stroke="#6E1F2E"/></g></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 16h12" fill="none"/><rect x="3" y="10" width="4" height="12" rx="1" fill="#6F7342"/><rect x="7" y="12.5" width="3" height="7" fill="#9CB08A"/><rect x="22" y="12.5" width="3" height="7" fill="#9CB08A"/><rect x="25" y="10" width="4" height="12" rx="1" fill="#6F7342"/></g></symbol>
+  <symbol id="i-potato" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 18c-2-6 4-11 11-11 7 0 13 4 11 11-2 6-8 8-12 7-4 0-9-2-10-7z" fill="#FFF9E6"/><g fill="currentColor" stroke="none"><circle cx="11" cy="14" r=".9"/><circle cx="19" cy="12" r=".9"/><circle cx="22" cy="19" r=".9"/><circle cx="14" cy="20" r=".9"/></g></g></symbol>
+  <symbol id="i-corn" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><ellipse cx="16" cy="13" rx="5" ry="10" fill="#F2D98A"/><path d="M11.5 9h9M11 13h10M11.5 17h9M16 3.5v19" fill="none" stroke-width="1"/><path d="M16 29c-6-2-9-8-8-14 3 2 6 7 8 14zM16 29c6-2 9-8 8-14-3 2-6 7-8 14z" fill="#9CB08A"/></g></symbol>
+  <symbol id="i-fire" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M16 29c-6 0-10-4-9-10 1-5 5-7 5-12 4 3 5 6 5 9 1-2 2-3 2-5 4 3 6 7 5 11-1 4-4 7-8 7z" fill="#6E1F2E"/><path d="M16 28c-3 0-4.5-2-4-5 .5-2 2-3 2.5-5 2 2 3.5 3 4 5 .5 3-1 5-2.5 5z" fill="#BFD7EA" stroke-width="1.2"/></g></symbol>
+  <symbol id="i-battery" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="10" width="24" height="12" rx="2" fill="#FFF9E6"/><rect x="26.5" y="13.5" width="3" height="5" fill="currentColor"/><g fill="#6F7342" stroke="none"><rect x="5.5" y="13" width="5" height="6"/><rect x="12" y="13" width="5" height="6"/><rect x="18.5" y="13" width="5" height="6"/></g></g></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M14 3c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z" fill="#F2D98A"/><path d="M25 20c.5 3 1.5 4 4 4.5-2.5.5-3.5 1.5-4 4.5-.5-3-1.5-4-4-4.5 2.5-.5 3.5-1.5 4-4.5z" fill="#BFD7EA"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="16" cy="16" r="6" fill="#F2D98A"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l2.8 2.8M22.2 22.2L25 25M7 25l2.8-2.8M22.2 9.8L25 7" fill="none"/></g></symbol>
+  <symbol id="i-sprout" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16 29V15" fill="none"/><path d="M16 18C15 12 10 10 5 11c0 5 4 8 11 7z" fill="#9CB08A"/><path d="M16 15c1-5 5-8 11-7 0 5-4 8-11 7z" fill="#6F7342"/></g></symbol>
+  <symbol id="i-timer" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="16" cy="18" r="10" fill="#FFF9E6"/><path d="M16 18v-6M16 18l4 3M13 4h6M16 4v4" fill="none"/></g></symbol>
+  <symbol id="i-calendar" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="7" width="24" height="21" rx="2" fill="#FFF9E6"/><path d="M4 9a2 2 0 0 1 2-2h20a2 2 0 0 1 2 2v4H4z" fill="#6E1F2E"/><path d="M10 4v6M22 4v6" fill="none"/><g fill="currentColor" stroke="none"><circle cx="10" cy="18" r="1.2"/><circle cx="16" cy="18" r="1.2"/><circle cx="22" cy="18" r="1.2"/><circle cx="10" cy="23" r="1.2"/><circle cx="16" cy="23" r="1.2"/></g></g></symbol>
+  <symbol id="i-cart" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 5h4l3 15h16l3-11H8" fill="none"/><path d="M9 9h19l-3 11H11z" fill="#BFD7EA"/><circle cx="12" cy="25.5" r="2" fill="#FFF9E6"/><circle cx="23" cy="25.5" r="2" fill="#FFF9E6"/><path d="M15 12v5M19 12v5M23 12v5" fill="none" stroke-width="1.2"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="13" cy="13" r="8" fill="#FFF9E6"/><path d="M19 19l8 8" fill="none" stroke-width="3"/><path d="M9.5 11a4 4 0 0 1 3.5-2.5" fill="none" stroke="#FFF9E6" stroke-width="1.6"/></g></symbol>
+  <symbol id="i-pan" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16h21c0 6-4.5 9-10.5 9S2 22 2 16z" fill="#5C3D2E"/><path d="M23 17.5h7" fill="none" stroke-width="3"/><path d="M8 11c-1-2 1-3 0-5M13 11c-1-2 1-3 0-5M18 11c-1-2 1-3 0-5" fill="none" stroke-width="1.4"/></g></symbol>
+  <symbol id="i-shaker" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 13c0-4 2.5-7 6-7s6 3 6 7v14H10z" fill="#FFF9E6"/><path d="M10 13h12" fill="none"/><path d="M11 19h10v8H11z" fill="#BFD7EA" stroke-width="1.2"/><g fill="currentColor" stroke="none"><circle cx="14" cy="9.5" r=".9"/><circle cx="18" cy="9.5" r=".9"/><circle cx="16" cy="7.5" r=".9"/></g></g></symbol>
+  <symbol id="i-lollipop" viewBox="0 0 32 32"><g filter="url(#sketch)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v9" fill="none" stroke-width="2.2"/><circle cx="16" cy="12" r="9" fill="#BFD7EA"/><path d="M16 12c0-2 2-3 3.5-2s1.5 4-1 5.5-6.5 1-7.5-2.5 1.5-7.5 5.5-7.5 7.5 3 7 7" fill="none" stroke="#6E1F2E" stroke-width="2"/><path d="M13 30h6" fill="none"/></g></symbol>
+  <symbol id="i-logo" viewBox="0 0 48 48"><g filter="url(#sketch)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14" fill="#FFF9E6" stroke="#6E1F2E"/><circle cx="24" cy="24" r="9.5" stroke="#BFD7EA"/><path d="M24 29s-5-3-5-6.5a2.6 2.6 0 0 1 5-1.2 2.6 2.6 0 0 1 5 1.2c0 3.5-5 6.5-5 6.5z" fill="#6E1F2E" stroke="#6E1F2E"/><path d="M5 8v8c0 1.5 1 2.5 2 2.5S9 17.5 9 16V8M7 8v32"/><path d="M41 8c-2.5 0-3.5 3-3.5 6s1.5 4.5 3.5 4.5V40"/></g></symbol>
+  <symbol id="i-logo2" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#24301A"/><text x="50" y="74" text-anchor="middle" font-family="Rubik Bubbles, sans-serif" font-size="74" fill="#F3B3D3">G</text><path d="M80 16l2 5.6 6 .2-4.7 3.7 1.7 5.7-5-3.4-4.9 3.4 1.7-5.7-4.7-3.7 6-.2z" fill="#C8C46C"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <svg class="logo logo-g" aria-hidden="true"><use href="#i-logo2"/></svg>
+    <div>
+      <h1>Gentle Plate</h1>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="today" class="on">Today</button>
+    <button role="tab" data-tab="week">My week</button>
+    <button role="tab" data-tab="plan">Plan</button>
+    <button role="tab" data-tab="recipe">Recipe</button>
+    <button role="tab" data-tab="ideas">Ideas</button>
+    <button role="tab" data-tab="learn">Food groups</button>
+    <button role="tab" data-tab="foods">My foods</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ================= TODAY ================= -->
+  <section id="tab-today" class="panel on">
+
+    <div class="card hello" id="daily-note"></div>
+
+    <div class="grid2">
+      <div class="card brown">
+        <h2>Log something you ate</h2>
+        <div class="favs" id="favs"></div>
+        <div class="edit-banner" id="edit-banner" hidden></div>
+        <form id="log-form">
+          <p class="lbl">Which meal?</p>
+          <div class="seg meal-pick" role="group" aria-label="Which meal">
+            <button type="button" data-meal="breakfast">Breakfast</button>
+            <button type="button" data-meal="lunch">Lunch</button>
+            <button type="button" data-meal="dinner">Dinner</button>
+            <button type="button" data-meal="snack">Snack</button>
+          </div>
+
+          <label class="lbl" for="log-time">When <span class="muted">(missed one? pick an earlier time or day)</span></label>
+          <div class="chips when-quick" role="group" aria-label="Quick times">
+            <button type="button" class="chip" data-when="now">Just now</button>
+            <button type="button" class="chip" data-when="morning">This morning</button>
+            <button type="button" class="chip" data-when="lunch">Lunchtime</button>
+            <button type="button" class="chip" data-when="evening">This evening</button>
+            <button type="button" class="chip" data-when="yesterday">Yesterday</button>
+          </div>
+          <input type="datetime-local" id="log-time" required>
+          <p class="past-note" id="past-note" hidden></p>
+
+          <p class="lbl">What did you have? <span class="muted">(tap all that apply)</span></p>
+          <div class="chips" id="pick-foods"></div>
+
+          <details class="other">
+            <summary>+ Something not on my list</summary>
+            <div class="row">
+              <input type="text" id="other-name" placeholder="e.g. Trader Joe's chicken dumplings">
+              <button type="button" class="btn small soft" id="other-lookup">🔍 Look it up</button>
+            </div>
+            <div class="lookup" id="other-lookup-box"></div>
+            <div class="row">
+              <select id="other-group" aria-label="Food group"></select>
+              <input type="number" id="other-cal" class="cal-only" placeholder="cal" min="0" aria-label="Calories">
+              <button type="button" class="btn small" id="other-add">Add</button>
+            </div>
+          </details>
+
+          <div class="cal-only">
+            <label class="lbl" for="log-cal">Calories <span class="muted">(estimate, change it if you like)</span></label>
+            <input type="number" id="log-cal" min="0" placeholder="0">
+          </div>
+
+          <label class="lbl" for="log-note">Note <span class="muted">(optional, how you felt, where you were…)</span></label>
+          <input type="text" id="log-note" maxlength="140">
+
+          <div class="log-actions">
+            <button type="submit" class="btn" id="log-submit">Log it 💛</button>
+            <button type="button" class="btn ghost inline" id="edit-cancel" hidden>Cancel edit</button>
+            <button type="button" class="btn ghost inline" id="fav-save">☆ Save as favorite</button>
+          </div>
+        </form>
+      </div>
+
+      <div>
+        <div class="card cheer" id="cheer" hidden aria-live="polite"></div>
+        <div class="card planned" id="planned-today" hidden></div>
+        <div class="card">
+          <h2>Today so far</h2>
+          <div class="stats" id="today-stats"></div>
+          <h3 class="sub">Today's plate</h3>
+          <div class="plate-row"><div id="today-plate" class="plate-box"></div>
+            <p class="muted">Each food group you eat today fills in a section. Hover or tap a section to see it.</p></div>
+          <h3 class="sub">Today's timeline</h3>
+          <div id="today-timeline"></div>
+          <ul class="entries" id="today-list"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WEEK ================= -->
+  <section id="tab-week" class="panel">
+    <div class="card hello tint-red" id="week-note"></div>
+    <div class="card" id="sticker-book"></div>
+    <div class="card">
+      <h2>When I ate this week</h2>
+      <p class="muted">Each dot is a time you fed yourself. The goal is a steadier rhythm, not perfection.</p>
+      <div class="legend"><span><i class="dot meal"></i>Meal</span><span><i class="dot snack"></i>Snack</span></div>
+      <div id="week-schedule"></div>
+    </div>
+    <div class="card olive">
+      <h2>Food groups this week</h2>
+      <p class="muted">How many times each group showed up in the last 7 days, next to a gentle weekly goal.</p>
+      <div class="plate-row"><div id="week-plate" class="plate-box"></div>
+        <p class="muted">Your week as one plate. Pink means you're part of the way there; sage green means you reached that group's weekly goal.</p></div>
+      <div id="week-groups"></div>
+      <div id="week-try"></div>
+    </div>
+    <div class="card brown red">
+      <h2>History</h2>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN ================= -->
+  <section id="tab-plan" class="panel">
+    <div class="card hello tint-soil" id="plan-summary"></div>
+    <div class="plan-controls">
+      <div class="seg" id="plan-week" role="group" aria-label="Which week">
+        <button type="button" data-week="0" class="on">This week</button>
+        <button type="button" data-week="1">Next week</button>
+      </div>
+      <button type="button" class="btn" id="plan-fill">✨ Fill / reshuffle my week</button>
+      <button type="button" class="btn ghost inline" id="plan-clear">Clear this week</button>
+    </div>
+    <p class="muted">Auto-fill gives you a different recipe for breakfast, lunch, dinner and a snack every day, built around foods you like. Tap any recipe to see how to make it, tap ↻ New idea on a box to cycle through other options (repeats are fine!), or tap the button again to reshuffle. Anything you added yourself is never changed.</p>
+    <div id="plan-grid" class="plan-grid"></div>
+    <div class="card brown java">
+      <h2>🛒 Shopping list</h2>
+      <p class="muted">Built from this week's plan, plus anything you add. Check things off as you shop.</p>
+      <form id="groc-form" class="groc-add">
+        <label class="lbl" for="groc-input">Add to my list</label>
+        <div class="row">
+          <input type="text" id="groc-input" maxlength="60" placeholder="e.g. strawberries, paper towels, milk">
+          <button type="submit" class="btn small">+ Add</button>
+        </div>
+      </form>
+      <div id="grocery"></div>
+    </div>
+  </section>
+
+  <!-- ================= RECIPE ================= -->
+  <section id="tab-recipe" class="panel">
+    <div class="card recipe brown red" id="recipe"></div>
+    <div class="card plate-builder" id="plate-builder"></div>
+  </section>
+
+  <!-- ================= HOW TO MAKE IT ================= -->
+  <section id="tab-howto" class="panel"><div id="howto"></div></section>
+
+  <!-- ================= IDEAS ================= -->
+  <section id="tab-ideas" class="panel">
+    <div class="card brown java pantry">
+      <h2>🍳 What can I make?</h2>
+      <p class="muted">Add the ingredients you have and I'll find meals you can make right now, plus ones you're only an ingredient or two away from. I assume you have salt, pepper and oil, and your <b>cooking extras</b> from the My foods tab count too.</p>
+      <form id="pantry-form" class="row">
+        <input type="text" id="pantry-input" maxlength="80" placeholder="e.g. eggs, bread, cheese (commas are fine)" aria-label="Ingredient">
+        <button type="submit" class="btn small">+ Add</button>
+      </form>
+      <div class="quick"><span class="muted">Quick add:</span> <span class="chips" id="pantry-quick"></span></div>
+      <div class="chips pantry-chips" id="pantry-chips"></div>
+      <div id="pantry-results"></div>
+    </div>
+    <div class="card olive">
+      <h2>✨ Foods you might like</h2>
+      <p class="muted">Picked to match what you already enjoy, with extra weight on food groups your list is missing. Tap "Not for me" to hide anything. No pressure, ever.</p>
+      <div class="chips" id="ideas-filter" role="group" aria-label="Filter by food group"></div>
+      <div class="idea-grid" id="ideas-foods"></div>
+    </div>
+    <div class="card brown">
+      <h2>🍽 Meals like the ones you love</h2>
+      <p class="muted">Small twists on your favorites. Each one keeps something you like and sneaks in something new.</p>
+      <div class="idea-grid" id="ideas-meals"></div>
+    </div>
+    <p class="muted" id="ideas-hidden"></p>
+  </section>
+
+  <!-- ================= LEARN ================= -->
+  <section id="tab-learn" class="panel">
+    <div class="card hello" id="ideas-profile"></div>
+    <div class="card hello tint-red">
+      <div class="plate-row">
+        <div id="learn-plate" class="plate-box"></div>
+        <div>
+          <h2>Why each food group matters</h2>
+          <p>No food is "bad." Each group does a different job. A balanced plate is about <b>half veggies and fruit</b>, <b>a quarter carbs</b>, <b>a quarter protein</b>, with <b>dairy on the side</b> (USDA MyPlate).</p>
+          <p class="muted">📅 New facts every day. Today's are for <b id="fact-date"></b>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="groups-grid" id="learn-grid"></div>
+  </section>
+
+  <!-- ================= FOODS ================= -->
+  <section id="tab-foods" class="panel">
+    <div class="grid2">
+      <div class="card olive">
+        <h2>Foods I'll eat</h2>
+        <p class="muted">These show up when you log and decide your weekly recipe.</p>
+        <ul class="food-list" id="food-list"></ul>
+      </div>
+      <div>
+        <div class="card brown red">
+          <h2>Add a food</h2>
+          <form id="food-form">
+            <label class="lbl" for="food-name">Name</label>
+            <div class="row">
+              <input type="text" id="food-name" required maxlength="60" placeholder="e.g. strawberries, or a product like Kraft mac & cheese cup">
+              <button type="button" class="btn small soft" id="food-lookup">🔍 Look it up</button>
+            </div>
+            <div class="lookup" id="food-lookup-box"></div>
+            <label class="lbl" for="food-group">Food group</label>
+            <select id="food-group"></select>
+            <div class="cal-only">
+              <label class="lbl" for="food-cal">Calories per serving <span class="muted">(leave blank and I'll estimate)</span></label>
+              <input type="number" id="food-cal" min="0" placeholder="auto-estimated">
+              <p class="cal-hint" id="food-cal-hint" aria-live="polite"></p>
+            </div>
+            <button type="submit" class="btn">Add food</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="card brown extras-card">
+      <h2>🧂 My cooking extras</h2>
+      <p class="muted">Spices, seasonings, cooking veggies, sauces and other things you cook <i>with</i> (not foods you'd eat on their own). They count as ingredients you have in <b>What can I make?</b>, and I'll suggest which ones to season each dish with. Tap 🛒 when you're running low.</p>
+      <form id="extra-form" class="row">
+        <input type="text" id="extra-input" maxlength="60" placeholder="e.g. paprika, onion, hot sauce (commas are fine)" aria-label="Extra ingredient">
+        <select id="extra-cat" aria-label="Category"></select>
+        <button type="submit" class="btn small">+ Add</button>
+      </form>
+      <div class="extras-grid" id="extras-grid"></div>
+    </div>
+
+    <div class="card olive settings-card" id="settings">
+      <h2>⚙️ Settings</h2>
+      <div class="settings-grid">
+        <div>
+          <h3>Calories & data</h3>
+          <label class="switch">
+            <input type="checkbox" id="cal-toggle">
+            <span>Track calories</span>
+          </label>
+          <p class="muted">Turn this off any time. Calories will be hidden everywhere.</p>
+          <button type="button" class="btn ghost" id="reset-foods">Reset food list to defaults</button>
+          <button type="button" class="btn ghost" id="clear-all">Erase all my logs</button>
+          <p class="muted">Your data is saved in this browser, and on your other devices too once sync is on.</p>
+        </div>
+        <div>
+          <h3>🔄 Sync your devices</h3>
+          <div id="sync-box"></div>
+        </div>
+        <div>
+          <h3>📱 Put Gentle Plate on your phone</h3>
+          <div id="install-box"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Gentle Plate shares general nutrition info, not medical advice. If eating ever feels out of control or distressing, you deserve support: the ANAD helpline is free at 1-888-375-7767 (US).</p>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<dialog id="picker" class="picker">
+  <h2 id="picker-title">Add to plan</h2>
+  <p class="lbl">Foods you like</p>
+  <div class="chips" id="picker-foods"></div>
+  <p class="lbl">Or a whole recipe</p>
+  <div class="chips" id="picker-recipes"></div>
+  <div class="picker-actions">
+    <button type="button" class="btn" id="picker-add">Add to plan</button>
+    <button type="button" class="btn ghost inline" id="picker-cancel">Cancel</button>
+  </div>
+</dialog>
+
+<script src="fuel.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>

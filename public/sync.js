@@ -5,6 +5,9 @@
      Cloudflare KV (via /api/sync), record by record, newest wins.
      Deleting something on one device deletes it everywhere.
    - Only a SHA-256 hash of the sync code is ever sent to the server.
+   - Or log in with an email or phone number and a password: the
+     account hands back its sync key, so every device you log in on
+     shares the same data.
    ===================================================================== */
 (function () {
   'use strict';
@@ -12,6 +15,7 @@
   const API = '/api/sync';
   const CODE_KEY = 'gentleplate.sync.code';
   const LAST_KEY = 'gentleplate.sync.last';
+  const ACCT_KEY = 'gentleplate.account';
   const WORDS = ['peach', 'olive', 'river', 'maple', 'berry', 'honey', 'cocoa', 'sage', 'clover', 'plum', 'fig', 'daisy', 'pepper', 'sunny', 'cozy', 'mellow',
     'velvet', 'butter', 'cherry', 'sprout', 'meadow', 'pebble', 'cloud', 'lemon', 'basil', 'cider', 'acorn', 'willow', 'ember', 'lilac', 'mango', 'tulip'];
 
@@ -84,8 +88,10 @@
   }
 
   // ---- talking to the server ----
-  let code = null, keyHash = null, busy = false, again = false, timer = null, status = 'off', lastSync = null;
-  try { code = localStorage.getItem(CODE_KEY); lastSync = +localStorage.getItem(LAST_KEY) || null; } catch (e) {}
+  let code = null, keyHash = null, busy = false, again = false, timer = null, status = 'off', lastSync = null, acct = null;
+  try { code = localStorage.getItem(CODE_KEY); lastSync = +localStorage.getItem(LAST_KEY) || null; acct = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); } catch (e) {}
+  if (acct && !/^[a-f0-9]{64}$/.test(acct.key || '')) acct = null;
+  const on = () => !!(acct || code);
   async function sha256(s) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -93,11 +99,11 @@
   const normalize = (c) => String(c).trim().toLowerCase().replace(/\s+/g, '-');
 
   async function syncNow() {
-    if (!code) return;
+    if (!on()) return;
     if (busy) { again = true; return; }
     busy = true; setStatus('syncing');
     try {
-      keyHash = keyHash || await sha256('gentle-plate:' + normalize(code));
+      keyHash = acct ? acct.key : (keyHash || await sha256('gentle-plate:' + normalize(code)));
       const local = stamp(GP.get());
       GP.saveQuiet(local);
       const res = await fetch(API, { headers: { 'X-Sync-Key': keyHash }, cache: 'no-store' });
@@ -118,7 +124,7 @@
       if (again) { again = false; setTimeout(syncNow, 300); }
     }
   }
-  function changed() { if (!code) return; clearTimeout(timer); timer = setTimeout(syncNow, 1500); }
+  function changed() { if (!on()) return; clearTimeout(timer); timer = setTimeout(syncNow, 1500); }
 
   // ---- settings UI ----
   const esc = GP.esc;
@@ -132,19 +138,56 @@
     try { localStorage.setItem(CODE_KEY, code); } catch (e) {}
     render(); syncNow();
   }
-  function render() {
-    const box = document.getElementById('sync-box'); if (!box) return;
-    if (!code) {
-      box.innerHTML = '<p class="muted">Keep the same logs, plans and favorites on your phone, the home-screen app and your computer.</p>'
-        + '<button type="button" class="btn small" id="sync-start">Turn on sync</button>'
-        + '<details class="sync-join"><summary>I already have a sync code</summary><div class="row">'
-        + '<input type="text" id="sync-code-in" placeholder="e.g. peach-olive-river-4821" autocomplete="off" autocapitalize="off" spellcheck="false">'
-        + '<button type="button" class="btn small" id="sync-join">Connect</button></div>'
-        + '<p class="muted">Anything already on this device is kept and combined with your other devices.</p></details>';
-      return;
-    }
+  // ---- accounts (email or phone number + password) ----
+  let authMode = 'login', authMsg = '', authBusy = false;
+  const AUTH_ERRORS = {
+    'bad-login': 'Enter an email address or a phone number (with area code).',
+    'bad-password': 'Passwords need at least 8 characters.',
+    taken: 'There\'s already an account with that email or phone. Try logging in instead.',
+    wrong: 'That email/phone and password don\'t match.',
+    locked: 'Too many tries. Please wait 15 minutes and try again.',
+    'not-setup': 'Accounts are almost ready. The site needs one setup step in Cloudflare.'
+  };
+  async function submitAuth() {
+    if (authBusy) return;
+    const login = (document.getElementById('acct-login') || {}).value || '';
+    const password = (document.getElementById('acct-pass') || {}).value || '';
+    const confirmEl = document.getElementById('acct-pass2');
+    if (authMode === 'signup' && confirmEl && confirmEl.value !== password) { authMsg = 'Those passwords don\'t match.'; render(); return; }
+    authBusy = true; authMsg = ''; render();
+    try {
+      const body = { login, password };
+      // signing up on a device that already syncs keeps that data in the new account
+      if (authMode === 'signup' && code) body.keepKey = keyHash || await sha256('gentle-plate:' + normalize(code));
+      const res = await fetch('/api/auth/' + authMode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.key) { authMsg = AUTH_ERRORS[out.error] || 'Something went wrong. Please try again.'; return; }
+      acct = { login: out.login, type: out.type, key: out.key };
+      try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); localStorage.removeItem(CODE_KEY); } catch (e) {}
+      code = null; keyHash = null; lastSync = null; status = 'off';
+      GP.toast(authMode === 'signup' ? 'Account created. You\'re logged in' : 'Welcome back! You\'re logged in');
+      syncNow();
+    } catch (e) {
+      authMsg = navigator.onLine === false ? 'You\'re offline. Connect to the internet to log in.' : 'Something went wrong. Please try again.';
+    } finally { authBusy = false; render(); }
+  }
+  function authForm() {
+    const signup = authMode === 'signup';
+    return '<form id="acct-form" class="acct-form" novalidate>'
+      + '<div class="seg" role="group" aria-label="Log in or create an account"><button type="button" class="' + (signup ? '' : 'on') + '" data-auth="login">Log in</button>'
+      + '<button type="button" class="' + (signup ? 'on' : '') + '" data-auth="signup">Create account</button></div>'
+      + '<label>Email or phone number<input type="text" id="acct-login" autocomplete="username" autocapitalize="off" spellcheck="false" inputmode="email" placeholder="you@example.com or (555) 123-4567"></label>'
+      + '<label>Password<input type="password" id="acct-pass" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" minlength="8"></label>'
+      + (signup ? '<label>Confirm password<input type="password" id="acct-pass2" autocomplete="new-password" minlength="8"></label>' : '')
+      + (authMsg ? '<p class="acct-msg" role="alert">' + esc(authMsg) + '</p>' : '')
+      + '<button type="submit" class="btn small"' + (authBusy ? ' disabled' : '') + '>' + (authBusy ? 'One moment…' : signup ? 'Create account' : 'Log in') + '</button>'
+      + (signup && code ? '<p class="muted">Your synced data on this device moves into the new account.</p>' : '')
+      + (signup ? '' : '<p class="muted">Log in on each phone or computer to keep the same logs, plans and favorites everywhere.</p>')
+      + '</form>';
+  }
+  function statusMsg() {
     const when = lastSync ? new Date(lastSync).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'not yet';
-    const msg = {
+    return {
       syncing: '🔄 Syncing…',
       ok: '✓ Synced · last ' + when,
       'not-ready': '⏳ Sync is almost ready. It needs one setup step in Cloudflare, then it starts on its own.',
@@ -152,17 +195,46 @@
       error: '⚠️ Couldn\'t sync just now. It will try again.',
       off: lastSync ? '✓ Last synced ' + when : 'Connecting…'
     }[status] || '';
-    box.innerHTML = '<p class="sync-status">' + esc(msg) + '</p>'
-      + '<p>Your sync code: <code class="sync-code" id="sync-code">' + (box.dataset.show ? esc(code) : '•••• •••• ••••') + '</code> '
-      + '<button type="button" class="linkish" id="sync-show">' + (box.dataset.show ? 'hide' : 'show') + '</button></p>'
-      + '<p class="muted">Enter this code on your other devices (My foods → Settings → I already have a sync code). Keep it private: it works like a password.</p>'
-      + '<div class="pb-actions"><button type="button" class="btn small" id="sync-now">Sync now</button>'
-      + '<button type="button" class="btn small ghost inline" id="sync-copy">Copy code</button>'
-      + '<button type="button" class="linkish" id="sync-off">Turn off on this device</button></div>';
+  }
+  function render() {
+    const box = document.getElementById('sync-box'); if (!box) return;
+    // keep what the person typed when the form redraws
+    const typed = box.querySelector('#acct-login') ? box.querySelector('#acct-login').value : '';
+    if (acct) {
+      box.innerHTML = '<p class="acct-who">Logged in as <b>' + esc(acct.login) + '</b></p>'
+        + '<p class="sync-status">' + esc(statusMsg()) + '</p>'
+        + '<div class="pb-actions"><button type="button" class="btn small" id="sync-now">Sync now</button>'
+        + '<button type="button" class="linkish" id="acct-logout">Log out on this device</button></div>';
+      return;
+    }
+    if (!code) {
+      box.innerHTML = authForm()
+        + '<details class="sync-join"><summary>Or sync with a code instead</summary>'
+        + '<p class="muted">No account needed: a private code links your devices.</p>'
+        + '<button type="button" class="btn small" id="sync-start">Make a sync code</button><div class="row">'
+        + '<input type="text" id="sync-code-in" placeholder="e.g. peach-olive-river-4821" autocomplete="off" autocapitalize="off" spellcheck="false">'
+        + '<button type="button" class="btn small" id="sync-join">Connect</button></div>'
+        + '<p class="muted">Anything already on this device is kept and combined with your other devices.</p></details>';
+    } else {
+      box.innerHTML = '<p class="sync-status">' + esc(statusMsg()) + '</p>'
+        + '<p>Your sync code: <code class="sync-code" id="sync-code">' + (box.dataset.show ? esc(code) : '•••• •••• ••••') + '</code> '
+        + '<button type="button" class="linkish" id="sync-show">' + (box.dataset.show ? 'hide' : 'show') + '</button></p>'
+        + '<p class="muted">Enter this code on your other devices (My foods → Settings → I already have a sync code). Keep it private: it works like a password.</p>'
+        + '<div class="pb-actions"><button type="button" class="btn small" id="sync-now">Sync now</button>'
+        + '<button type="button" class="btn small ghost inline" id="sync-copy">Copy code</button>'
+        + '<button type="button" class="linkish" id="sync-off">Turn off on this device</button></div>'
+        + '<details class="sync-join"' + (authMsg ? ' open' : '') + '><summary>Log in with email or phone instead</summary>' + authForm() + '</details>';
+    }
+    const li = box.querySelector('#acct-login'); if (li && typed) li.value = typed;
   }
   document.addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t) return;
     const box = document.getElementById('sync-box');
+    if (t.dataset.auth) { authMode = t.dataset.auth; authMsg = ''; render(); return; }
+    if (t.id === 'acct-logout') {
+      if (!confirm('Log out on this device? Your data stays here, and your account keeps everything for your other devices.')) return;
+      acct = null; keyHash = null; status = 'off'; try { localStorage.removeItem(ACCT_KEY); } catch (e) {} render(); return;
+    }
     if (t.id === 'sync-start') { connect(newCode()); box.dataset.show = '1'; render(); GP.toast('Sync is on. Your code is below'); }
     else if (t.id === 'sync-join') { const v = document.getElementById('sync-code-in').value.trim(); if (v.split('-').length < 3) { alert('That doesn\'t look like a sync code. It should look like peach-olive-river-4821.'); return; } connect(v); }
     else if (t.id === 'sync-show') { if (box.dataset.show) delete box.dataset.show; else box.dataset.show = '1'; render(); }
@@ -174,9 +246,11 @@
     }
   });
 
+  document.addEventListener('submit', (ev) => { if (ev.target.id === 'acct-form') { ev.preventDefault(); submitAuth(); } });
+
   window.GPSync = { changed, syncNow, _merge: merge, _stamp: stamp };
   render();
-  if (code) syncNow();
+  if (on()) syncNow();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
   window.addEventListener('online', syncNow);
   setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 60000);

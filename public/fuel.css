@@ -105,7 +105,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 10px; }
 
 /* ---------- forms ---------- */
 .lbl { display: block; font-weight: 700; margin: 14px 0 6px; }
-input[type=text], input[type=number], input[type=datetime-local], select {
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], select {
   font: inherit; color: var(--ink);
   width: 100%; padding: 10px 12px;
   border: 2px solid var(--line); border-radius: 12px; background: #FFF9E6;
@@ -615,7 +615,7 @@ body { color: #6E1F2E; }
 .chart.plate .pemo, .chart.plate use { opacity: 1; }
 .muted, .ing li.opt, .mini-fact, .fact .src { color: #6E1F2E; }
 .card.brown .muted, .card.brown .cal-hint, .groups-grid .group-card:nth-child(even) .muted { color: #FFF9E6; }
-input[type=text], input[type=number], input[type=datetime-local], select, .chip, .pitem, .slot .add { background: #FFF9E6; }
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], select, .chip, .pitem, .slot .add { background: #FFF9E6; }
 
 /* light cards need an edge now that they match the page */
 :root { --line: #EDB9C4; }
@@ -806,7 +806,7 @@ main .card, .plan-day { border: 2.5px solid var(--outline) !important; border-ra
 .card.brown .chip { border-color: #FBEFC2; box-shadow: 2px 2px 0 rgba(0,0,0,.35); }
 .pill { border-width: 1.5px; }
 .seg { box-shadow: 2px 2px 0 var(--outline); }
-input[type=text], input[type=number], input[type=datetime-local], select { border: 2px solid var(--outline); border-radius: 14px; }
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], select { border: 2px solid var(--outline); border-radius: 14px; }
 .card.brown input, .card.brown select { border-color: #FBEFC2; }
 
 /* stat numbers & badges */
@@ -888,7 +888,7 @@ main .card, .plan-day { border: 1px solid var(--p-line) !important; border-radiu
 .card.olive .chip.on { background: var(--p-accent); color: var(--p-acc-ink); border-color: var(--p-accent); }
 .seg { background: var(--p-card); box-shadow: none; }
 .seg button.on { background: var(--p-accent); color: var(--p-acc-ink); }
-input[type=text], input[type=number], input[type=datetime-local], select { border: 1px solid var(--p-line); border-radius: 14px; background: var(--p-card); color: var(--p-ink); }
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], select { border: 1px solid var(--p-line); border-radius: 14px; background: var(--p-card); color: var(--p-ink); }
 .card.brown input, .card.brown select { border-color: transparent; }
 .entries .tag { background: var(--p-a1); color: var(--p-ink); }
 .entries .tag.snack { background: var(--p-a3); color: var(--p-ink); }
@@ -1182,7 +1182,7 @@ body.mag::after { display: none; }
 .mag .card.olive .chip.on { background: var(--m-dark); color: var(--m-cream); }
 .mag .seg { border-radius: 999px; border: 1px solid var(--m-ink); background: transparent; }
 .mag .seg button.on { background: var(--m-ink); color: var(--m-cream); }
-.mag input[type=text], .mag input[type=number], .mag input[type=datetime-local], .mag select { border-radius: 0; border: 1px solid var(--m-ink); background: var(--p-card); }
+.mag input[type=text], .mag input[type=password], .mag input[type=number], .mag input[type=datetime-local], .mag select { border-radius: 0; border: 1px solid var(--m-ink); background: var(--p-card); }
 .mag .pill { border-radius: 999px; border: 1px solid var(--m-ink); background: transparent; }
 .mag .pill.g-carbs { background: var(--m-olive); } .mag .pill.g-veg { background: var(--p-a2); } .mag .pill.g-fruit { background: var(--m-pink); }
 .mag .pill.g-protein { background: var(--p-a1); } .mag .pill.g-fun { background: var(--m-hot); }
@@ -1392,6 +1392,13 @@ body.mag[data-theme="bubblegum"] { --p-bg: #FBE4EE; }
 .sync-join { margin-top: 10px; }
 .sync-join summary { cursor: pointer; font-weight: 600; }
 .sync-join input { flex: 1 1 200px; }
+.acct-form { display: grid; gap: 8px; margin-top: 4px; }
+.acct-form .seg { justify-self: start; }
+.acct-form label { display: grid; gap: 4px; font-weight: 600; font-size: .9rem; }
+.acct-form input { width: 100%; }
+.acct-form .btn { justify-self: start; }
+.acct-msg { font-weight: 700; color: #8A1C2B; margin: 0; }
+.acct-who { margin-top: 0; }
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 26px; }
 .settings-grid h3 { margin-top: 4px; }
 .settings-card { margin-top: 18px; }

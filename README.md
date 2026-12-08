@@ -10,4 +10,4 @@ Plain HTML, CSS and JavaScript with no build step. Data is saved only in your br
 
 Hosted on Cloudflare Workers. `wrangler.jsonc` serves the `public/` folder and runs `src/worker.js`, which adds a small `/api/sync` endpoint backed by Workers KV (binding `SYNC`) for syncing between devices.
 
-Live at https://bms235-html-4.lpedley.workers.dev
+Live at https://final-html.lpedley.workers.dev

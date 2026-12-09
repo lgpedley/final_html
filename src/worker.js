@@ -2,12 +2,14 @@
    /api/sync stores one JSON blob per sync code in Workers KV (binding: SYNC).
    The browser only ever sends a SHA-256 hash of the sync code, never the code itself.
    /api/auth/signup and /api/auth/login let people make an account with an email
-   or phone number and a password. A login hands back that account's sync key. */
+   or phone number and a password. A login starts a 24 hour session: the browser
+   gets a session token, and /api/sync accepts it in place of a sync key. */
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/sync') return handleSync(request, env);
     if (url.pathname === '/api/auth/signup' || url.pathname === '/api/auth/login') return handleAuth(request, env, url.pathname.endsWith('signup'));
+    if (url.pathname === '/api/auth/logout') return handleLogout(request, env);
     if (url.pathname === '/api/food') return handleFood(url, ctx);
     return env.ASSETS.fetch(request);
   }
@@ -19,7 +21,13 @@ const MAX_BYTES = 4 * 1024 * 1024;
 
 async function handleSync(request, env) {
   if (!env.SYNC) return reply({ error: 'not-setup' }, 503);
-  const key = (request.headers.get('x-sync-key') || '').toLowerCase();
+  let key;
+  const token = bearer(request);
+  if (token) {   // logged-in account: look up its 24 hour session
+    const sess = await env.SYNC.get('sess:' + await sha256hex(token), 'json');
+    if (!sess || !sess.key || sess.expiresAt <= Date.now()) return reply({ error: 'expired' }, 401);
+    key = sess.key;
+  } else key = (request.headers.get('x-sync-key') || '').toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(key)) return reply({ error: 'bad-key' }, 400);
   const kvKey = 'u:' + key;
 
@@ -45,6 +53,7 @@ async function handleSync(request, env) {
    KV "acct:<sha256 of login>" -> { login, salt, hash, key, created }
    The password is stored only as a salted PBKDF2 hash. "key" is the account's
    sync key (64 hex characters), the same kind of key /api/sync uses. */
+const SESSION_MS = 24 * 60 * 60 * 1000;   // how long a login lasts
 const PBKDF2_ROUNDS = 100000;   // the most Workers allows
 const MAX_FAILS = 10;           // wrong passwords before a 15 minute lockout
 
@@ -65,6 +74,22 @@ async function hashPassword(password, saltHex) {
   const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ROUNDS }, base, 256));
+}
+function bearer(request) {
+  const m = /^Bearer ([a-f0-9]{64})$/i.exec(request.headers.get('authorization') || '');
+  return m ? m[1].toLowerCase() : '';
+}
+async function startSession(env, acct) {
+  const token = randomHex(32), expiresAt = Date.now() + SESSION_MS;
+  await env.SYNC.put('sess:' + await sha256hex(token), JSON.stringify({ key: acct.key, login: acct.login, expiresAt }), { expirationTtl: SESSION_MS / 1000 });
+  return reply({ ok: true, login: acct.login, type: acct.type, token, expiresAt });
+}
+async function handleLogout(request, env) {
+  if (!env.SYNC) return reply({ error: 'not-setup' }, 503);
+  if (request.method !== 'POST') return reply({ error: 'method' }, 405);
+  const token = bearer(request);
+  if (token) await env.SYNC.delete('sess:' + await sha256hex(token));
+  return reply({ ok: true });
 }
 function randomHex(bytes) { const a = new Uint8Array(bytes); crypto.getRandomValues(a); return hex(a); }
 function sameString(a, b) {   // compare without leaking where they differ
@@ -95,7 +120,7 @@ async function handleAuth(request, env, isSignup) {
     const salt = randomHex(16);
     const acct = { login: who.login, type: who.type, salt, hash: await hashPassword(password, salt), key, created: Date.now() };
     await env.SYNC.put(acctKey, JSON.stringify(acct));
-    return reply({ ok: true, login: who.login, type: who.type, key });
+    return startSession(env, acct);
   }
 
   const fails = +(await env.SYNC.get(failKey)) || 0;
@@ -105,7 +130,7 @@ async function handleAuth(request, env, isSignup) {
     return reply({ error: 'wrong' }, 401);
   }
   if (fails) await env.SYNC.delete(failKey);
-  return reply({ ok: true, login: existing.login, type: existing.type, key: existing.key });
+  return startSession(env, existing);
 }
 
 /* ---------- /api/food?q=... : packaged-food search (Open Food Facts) ----------

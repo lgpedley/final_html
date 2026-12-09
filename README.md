@@ -7,6 +7,7 @@ Plain HTML, CSS and JavaScript with no build step. Data is saved only in your br
 - `public/index.html`: the page
 - `public/fuel.css`: styles (magazine + scrapbook style, Bubblegum look: forest green, bubblegum pink, olive, maroon)
 - `public/fuel.js`: logging, encouragement, charts, recipes
+- `public/mobile.js`: phone layout (700px wide or less): bottom tab bar, fold-up cards (tap a heading), Plan one day at a time, swipeable idea cards. Styles are in the "Phone layout" block at the end of `fuel.css`.
 
 Hosted on Cloudflare Workers. `wrangler.jsonc` serves the `public/` folder and runs `src/worker.js`, which adds a small `/api/sync` endpoint backed by Workers KV (binding `SYNC`) for syncing between devices.
 

@@ -146,6 +146,7 @@
 
       <div>
         <div class="card cheer" id="cheer" hidden aria-live="polite"></div>
+        <div class="card water-card" id="water-today"></div>
         <div class="card planned" id="planned-today" hidden></div>
         <div class="card">
           <h2>Today so far</h2>
@@ -319,6 +320,22 @@
           <button type="button" class="btn ghost" id="reset-foods">Reset food list to defaults</button>
           <button type="button" class="btn ghost" id="clear-all">Erase all my logs</button>
           <p class="muted">Your data is saved in this browser, and on your other devices too once you log in or turn on sync.</p>
+        </div>
+        <div id="reminder-settings">
+          <h3>🔔 Gentle reminders</h3>
+          <label class="switch"><input type="checkbox" id="rem-water"><span>Remind me to drink water</span></label>
+          <label class="lbl rem-sub" for="rem-water-every">Every
+            <select id="rem-water-every"><option value="1">1 hour</option><option value="1.5">1½ hours</option><option value="2">2 hours</option><option value="3">3 hours</option></select>
+          </label>
+          <label class="switch"><input type="checkbox" id="rem-meal"><span>Nudge me when it's been a while since I ate</span></label>
+          <label class="lbl rem-sub" for="rem-meal-after">After
+            <select id="rem-meal-after"><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option></select>
+          </label>
+          <p class="lbl rem-sub">Only between
+            <select id="rem-from" aria-label="Reminders start at"></select> and
+            <select id="rem-to" aria-label="Reminders stop at"></select>
+          </p>
+          <div id="rem-notify-box"></div>
         </div>
         <div>
           <h3>👤 Your account &amp; sync</h3>

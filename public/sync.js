@@ -25,7 +25,7 @@
     extras:    (x) => String(x.name).toLowerCase(),
     stickers:  (x) => x.key + '@' + x.ts
   };
-  const MAPS = ['plan', 'grocery', 'groceryExtra'];           // keyed by day / week
+  const MAPS = ['plan', 'grocery', 'groceryExtra', 'water'];  // keyed by day / week
   const SKIP = new Set(Object.keys(LISTS).concat(MAPS, ['sync']));
   const DAY = 864e5, KEEP_TOMBSTONES = 90 * DAY;
 

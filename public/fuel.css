@@ -1431,3 +1431,22 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .gate-logo { width: 56px; height: 56px; }
 .gate-sub { margin: 0 0 14px; }
 .gate-card .acct-form .btn { justify-self: stretch; }
+
+/* gentle reminders: water card + nudge banner */
+.water-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.water-head h2 { margin: 0; }
+.water-n { font: 500 .8rem "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+.water-drops { font-size: 1.35rem; letter-spacing: 2px; margin: 10px 0; min-height: 1.6em; }
+.water-drops .muted { font-size: .92rem; letter-spacing: 0; }
+.water-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.water-actions .btn { margin-top: 0; }
+.rem-sub { margin: 6px 0 12px 30px; display: block; }
+.rem-sub select { width: auto; display: inline-block; margin-left: 4px; padding: 4px 8px; }
+#rem-notify-box { margin-top: 14px; }
+.nudge { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 160; width: min(520px, calc(100% - 28px));
+  background: #FFF9E6; color: #1C1A14; border: 2px solid #1C1A14; box-shadow: 6px 6px 0 #F3B3D3; padding: 16px 44px 14px 18px; animation: fadein .25s; }
+.nudge-water { box-shadow: 6px 6px 0 #BFD7EA; }
+.nudge p { margin: 0 0 10px; font-size: 1.02rem; font-weight: 500; }
+.nudge-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nudge-actions .btn { margin-top: 0; }
+.nudge-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #1C1A14; padding: 4px 8px; }

@@ -1419,3 +1419,15 @@ body.mag[data-theme="bubblegum"] { --p-bg: #FBE4EE; }
 .lookup-picked p { margin: 0 0 6px; }
 .lk-ingr { font-size: .8rem; }
 .mag .card.brown .lookup-picked .chip.on, .mag .card .lookup-picked .chip.on { background: #F3B3D3; color: #1C1A14; border-color: #F3B3D3; }
+
+/* ---------- login screen (shown when the app opens until you log in) ---------- */
+body.gated { overflow: hidden; }
+body.gated > header, body.gated > main, body.gated > footer { visibility: hidden; }
+.login-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto;
+  background: radial-gradient(circle at 20% 15%, #F3B3D3 0, transparent 45%), radial-gradient(circle at 85% 90%, #C8C46C 0, transparent 40%), #24301A; }
+.login-gate[hidden] { display: none; }
+.gate-card { width: min(420px, 100%); background: #FFF9E6; color: #2B2A22; border: 2px solid #24301A; border-radius: 22px; padding: 28px 24px; box-shadow: 6px 6px 0 #6E1F2E; }
+.gate-card h1 { margin: 6px 0 4px; font-size: 2rem; }
+.gate-logo { width: 56px; height: 56px; }
+.gate-sub { margin: 0 0 14px; }
+.gate-card .acct-form .btn { justify-self: stretch; }

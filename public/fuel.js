@@ -657,11 +657,11 @@
     const day = entriesOn(new Date());
     const meals = day.filter(e => e.type === 'meal').length;
     const cal = day.reduce((n, e) => n + (e.cal || 0), 0);
-    let stats = '<div class="stat"><b>' + meals + '</b><span>meals</span></div><div class="stat"><b>' + (day.length - meals) + '</b><span>snacks</span></div>'
-      + '<div class="stat"><b>' + (day[0] ? fmtTime(day[0].ts) : '—') + '</b><span>first bite</span></div>';
-    if (state.settings.calories) stats += '<div class="stat"><b>' + (cal || 0) + '</b><span>≈ calories</span></div>';
+    const snacks = day.length - meals, num = (n, one, many) => '<b>' + n + '</b> ' + (n === 1 ? one : many);
+    let stats = num(meals, 'meal', 'meals') + ' · ' + num(snacks, 'snack', 'snacks')
+      + ' · first bite <b>' + (day[0] ? fmtTime(day[0].ts) : '—') + '</b>';
+    if (state.settings.calories) stats += ' · <b>≈' + (cal || 0) + '</b> cal';
     $('#today-stats').innerHTML = stats;
-    $('#today-timeline').innerHTML = scheduleSVG([new Date()], false);
     const todayLv = {}; day.forEach(e => groupsOf(e).forEach(g => todayLv[g] = 1));
     $('#today-plate').innerHTML = plateSVG(todayLv);
     $('#today-list').innerHTML = day.map(entryRow).join('') || '<li class="muted">Nothing yet, and that\'s okay.</li>';

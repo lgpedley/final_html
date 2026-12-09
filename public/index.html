@@ -150,12 +150,11 @@
         <div class="card planned" id="planned-today" hidden></div>
         <div class="card">
           <h2>Today so far</h2>
-          <div class="stats" id="today-stats"></div>
-          <h3 class="sub">Today's plate</h3>
-          <div class="plate-row"><div id="today-plate" class="plate-box"></div>
-            <p class="muted">Each food group you eat today fills in a section. Hover or tap a section to see it.</p></div>
-          <h3 class="sub">Today's timeline</h3>
-          <div id="today-timeline"></div>
+          <div class="today-sum">
+            <div id="today-plate" class="plate-box mini"></div>
+            <div><p class="today-line" id="today-stats"></p>
+              <p class="muted">Each food group you eat today fills in a slice of the plate.</p></div>
+          </div>
           <ul class="entries" id="today-list"></ul>
         </div>
       </div>

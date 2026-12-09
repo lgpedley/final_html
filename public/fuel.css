@@ -1519,3 +1519,12 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .nudge-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #1C1A14; padding: 4px 8px; }
 /* phone: keep the reminder banner above the bottom tab bar */
 @media (max-width: 700px) { .nudge { bottom: calc(78px + env(safe-area-inset-bottom)); } }
+
+/* "Today so far": one summary line beside a small plate */
+.today-sum { display: flex; gap: 16px; align-items: center; margin: 6px 0 4px; }
+.plate-box.mini { flex: 0 0 110px; width: 110px; }
+.today-sum > div:last-child { flex: 1; min-width: 0; }
+.today-line { margin: 0 0 4px; font-size: 1.05rem; line-height: 1.5; }
+.today-line b { font-size: 1.2rem; }
+.today-sum .muted { margin: 0; font-size: .85rem; }
+@media (max-width: 400px) { .plate-box.mini { flex-basis: 92px; width: 92px; } }

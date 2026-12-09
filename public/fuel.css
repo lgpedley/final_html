@@ -1434,6 +1434,71 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .acct-form label.acct-keep { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
 .acct-form label.acct-keep input { width: auto; margin-top: 3px; }
 
+/* =================================================================
+   Phone layout (with mobile.js): bottom tab bar, smaller headers,
+   fold-up cards, Plan one day at a time, tidier shopping list.
+   ================================================================= */
+.tab-ico, .tab-short, .day-strip, .fold-ico, .swipe-hint { display: none; }
+.groc-count { font-family: var(--f-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; font-style: normal; opacity: .85; white-space: nowrap; margin-left: 10px; }
+@media (max-width: 700px) {
+  /* bottom tab bar, where your thumb is */
+  body.mag { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .mag .top { padding: 10px 14px; }
+  .mag .top h1 { font-size: 1.35rem; }
+  .mag .logo { width: 32px; height: 32px; }
+  .mag .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0; max-width: none; overflow: visible;
+    display: grid; grid-template-columns: repeat(7, 1fr); background: var(--m-cream); border-top: 1px solid var(--m-ink);
+    padding: 0 0 env(safe-area-inset-bottom); box-shadow: 0 -4px 14px rgba(28,26,20,.08); }
+  .mag .tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 8px 0 7px;
+    border: 0 !important; font-size: .55rem; letter-spacing: .03em; }
+  .mag .tabs button.on { background: var(--m-ink); color: var(--m-cream); }
+  .tab-ico { display: block; width: 24px; height: 24px; }
+  .tab-full { display: none; }
+  .tab-short { display: inline; }
+
+  /* smaller magazine header on each page */
+  .mag-hero { padding: 14px 16px 16px; }
+  .mag-hero .micro, .marquee, .mag-hero .star2, .mag-hero::after { display: none; }
+  .mag-hero h2.big, .mag-hero h2.big.bubble { font-size: 2.6rem; line-height: 1; margin: 0 0 2px; }
+  .mag-hero .sub { font-size: 1.2rem; max-width: 72%; }
+  .mag-hero .sticker { width: 58px; height: 58px; padding: 9px; top: 14px; right: 14px; }
+
+  /* fold-up cards: tap the heading */
+  main .card.foldable > h2 { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .fold-ico { display: inline-block; float: right; margin: 0 0 0 10px; font-size: .75em; font-style: normal; transition: transform .2s; }
+  main .card.folded > h2 .fold-ico { transform: rotate(-90deg); }
+  main .card.folded > h2::after { display: none !important; }
+  main .card.folded > :not(h2) { display: none !important; }
+  main .card.folded > h2 { margin-bottom: 0; }
+  main .card.folded { padding-top: 14px; padding-bottom: 14px; }
+
+  /* long notes and research facts show 2 lines until tapped */
+  main .clamp:not(.open), main .fact:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  main .fact:not(.open) { padding-bottom: 0; border-bottom: 10px solid transparent !important; }
+  main .fact:not(.open) .src { display: none; }
+
+  /* Plan: one day at a time */
+  .day-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 14px 0 0; }
+  .day-strip button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0;
+    font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; cursor: pointer;
+    border: 1px solid var(--m-ink); background: var(--p-card); color: var(--m-ink); }
+  .day-strip button b { font-family: var(--f-serif); font-size: 1.1rem; letter-spacing: 0; font-weight: 600; }
+  .day-strip button.on { background: var(--m-ink); color: var(--m-cream); }
+  .day-strip button.today::after { content: ""; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--m-hot); }
+  .plan-grid.one-day { margin-top: 6px; }
+  .plan-grid.one-day .plan-day:not(.show) { display: none; }
+
+  /* idea cards swipe sideways instead of stacking */
+  .idea-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 14px -16px 0; padding: 0 16px 10px; scroll-padding: 0 16px; -webkit-overflow-scrolling: touch; }
+  .idea-grid > * { flex: 0 0 80%; scroll-snap-align: start; }
+  .swipe-hint { display: block; font-family: var(--f-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin: 10px 0 0; }
+
+  /* shopping list: one short line per item, checked items sink to the bottom */
+  .grocery { columns: 1; display: flex; flex-direction: column; }
+  .grocery li label { min-width: 0; }
+  .grocery li:has(input:checked) { order: 1; opacity: .6; }
+  .groc-for { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
 /* gentle reminders: water card + nudge banner */
 .water-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .water-head h2 { margin: 0; }
@@ -1452,3 +1517,5 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .nudge-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .nudge-actions .btn { margin-top: 0; }
 .nudge-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #1C1A14; padding: 4px 8px; }
+/* phone: keep the reminder banner above the bottom tab bar */
+@media (max-width: 700px) { .nudge { bottom: calc(78px + env(safe-area-inset-bottom)); } }

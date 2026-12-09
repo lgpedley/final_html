@@ -16,6 +16,7 @@
   const CODE_KEY = 'gentleplate.sync.code';
   const LAST_KEY = 'gentleplate.sync.last';
   const ACCT_KEY = 'gentleplate.account';
+  const LAST_LOGIN_KEY = 'gentleplate.lastLogin';   // who last logged in on this device
 
   // ---- which parts of the data merge record-by-record ----
   const LISTS = {
@@ -109,13 +110,16 @@
       if (res.status === 401 && acct) { expire(); return; }
       if (res.status === 503) { setStatus('not-ready'); return; }
       let merged = local;
-      if (res.ok) { const body = await res.json(); if (body && body.data) merged = merge(local, stamp(body.data)); }
+      const takeAccount = !!(acct && acct.fromAccount);   // a different person logged in: show only their data
+      if (res.ok) { const body = await res.json(); if (body && body.data) merged = takeAccount ? stamp(body.data) : merge(local, stamp(body.data)); }
       else if (res.status !== 404) throw new Error('get ' + res.status);
+      else if (takeAccount) merged = stamp(GP.fresh());   // new account: start blank
       if (JSON.stringify(merged) !== JSON.stringify(local)) GP.replace(merged);
       const put = await fetch(API, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify({ data: merged }) });
       if (put.status === 401 && acct) { expire(); return; }
       if (put.status === 503) { setStatus('not-ready'); return; }
       if (!put.ok) throw new Error('put ' + put.status);
+      if (takeAccount && acct) { delete acct.fromAccount; saveAcct(); }
       lastSync = Date.now(); try { localStorage.setItem(LAST_KEY, String(lastSync)); } catch (e) {}
       setStatus('ok');
     } catch (e) {
@@ -156,16 +160,24 @@
     const password = gate.querySelector('#acct-pass').value;
     const confirmEl = gate.querySelector('#acct-pass2');
     if (authMode === 'signup' && confirmEl && confirmEl.value !== password) { authMsg = 'Those passwords don\'t match.'; render(); return; }
+    const keepEl = gate.querySelector('#acct-keep');
+    const keep = !!(keepEl && keepEl.checked);
     authBusy = true; authMsg = ''; render();
     try {
       const body = { login, password };
-      // signing up on a device that used a sync code keeps that data in the new account
-      if (authMode === 'signup' && code) body.keepKey = keyHash || await sha256('gentle-plate:' + normalize(code));
+      // only if asked: bring a sync code's data into the new account
+      if (authMode === 'signup' && keep && code) body.keepKey = keyHash || await sha256('gentle-plate:' + normalize(code));
       const res = await fetch('/api/auth/' + authMode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok || !out.token) { authMsg = AUTH_ERRORS[out.error] || 'Something went wrong. Please try again.'; return; }
+      let last = null; try { last = localStorage.getItem(LAST_LOGIN_KEY); } catch (e) {}
       acct = { login: out.login, type: out.type, token: out.token, expiresAt: out.expiresAt };
+      // Same person as last time on this device: combine as usual (keeps changes made offline).
+      // Anyone else: this device switches to their own account's data, or a blank app for a new account,
+      // unless they ticked "keep what's on this device".
+      if (out.login !== last && !keep) acct.fromAccount = true;
       saveAcct();
+      try { localStorage.setItem(LAST_LOGIN_KEY, out.login); } catch (e) {}
       try { localStorage.removeItem(CODE_KEY); } catch (e) {}
       code = null; keyHash = null; lastSync = null; status = 'off';
       GP.toast(authMode === 'signup' ? 'Account created. You\'re logged in' : 'Welcome back! You\'re logged in');
@@ -173,6 +185,12 @@
     } catch (e) {
       authMsg = navigator.onLine === false ? 'You\'re offline. Connect to the internet to log in.' : 'Something went wrong. Please try again.';
     } finally { authBusy = false; render(); }
+  }
+  // offer to keep this device's data only when it has some and nobody has logged in here before
+  function showKeep() {
+    let last = null; try { last = localStorage.getItem(LAST_LOGIN_KEY); } catch (e) {}
+    const s = GP.get();
+    return !last && ((s.foods || []).length > 0 || (s.entries || []).length > 0);
   }
   function authForm() {
     const signup = authMode === 'signup';
@@ -184,7 +202,7 @@
       + (signup ? '<label>Confirm password<input type="password" id="acct-pass2" autocomplete="new-password" minlength="8"></label>' : '')
       + (authMsg ? '<p class="acct-msg" role="alert">' + esc(authMsg) + '</p>' : '')
       + '<button type="submit" class="btn"' + (authBusy ? ' disabled' : '') + '>' + (authBusy ? 'One moment…' : signup ? 'Create account' : 'Log in') + '</button>'
-      + (signup && code ? '<p class="muted">Your synced data on this device moves into the new account.</p>' : '')
+      + (showKeep() ? '<label class="acct-keep"><input type="checkbox" id="acct-keep"> Keep the foods and logs already on this device in my account</label>' : '')
       + '<p class="muted">You\'ll stay logged in for 24 hours on this device.</p>'
       + '</form>';
   }

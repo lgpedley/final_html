@@ -143,14 +143,8 @@
     return pool ? pool[(dayIndex() + GROUP_KEYS.indexOf(group) * 2) % pool.length] : null;
   }
 
-  const DEFAULT_FOODS = [
-    ['Toast', ['carbs'], 80], ['Garlic bread', ['carbs'], 150], ['Pickles', ['veg'], 5],
-    ['Hot Cheetos', ['fun'], 170], ['Mac and cheese', ['carbs', 'dairy'], 380], ['Pasta', ['carbs'], 220],
-    ['Alfredo sauce', ['dairy'], 110], ['Butter noodles', ['carbs'], 300], ['Salmon', ['protein'], 230],
-    ['Beef / burger', ['protein'], 250], ['Steak', ['protein'], 320], ['Sweet corn', ['veg'], 90],
-    ['Grilled cheese', ['carbs', 'dairy'], 400], ['Rosatella sauce', ['dairy'], 100], ['Broccoli', ['veg'], 30],
-    ['Fries', ['carbs'], 320], ['Potatoes', ['carbs', 'veg'], 160]
-  ].map(([name, groups, cal]) => ({ id: uid(), name, groups, cal }));
+  // a brand-new account starts blank, so each person builds their own food list
+  function freshState() { return { foods: [], entries: [], settings: { calories: true }, recipeOffset: 0 }; }
 
   /* ---------------------------------------------------------------
      Recipes. "needs" = keyword groups that must match a liked food.
@@ -303,7 +297,7 @@
         return s;
       }
     } catch (e) { /* ignore */ }
-    return { foods: DEFAULT_FOODS.slice(), entries: [], settings: { calories: true }, recipeOffset: 0 };
+    return freshState();
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: app still works this visit */ }
@@ -1050,7 +1044,7 @@
 
   $('#cal-toggle').addEventListener('change', (ev) => { state.settings.calories = ev.target.checked; save(); render(); });
   $('#reset-foods').addEventListener('click', () => {
-    if (confirm('Reset your food list to the original foods? Your logs stay.')) { state.foods = DEFAULT_FOODS.slice(); selected = new Set(); save(); render(); }
+    if (confirm('Clear your whole food list so you can start over? Your logs stay.')) { state.foods = []; selected = new Set(); save(); render(); }
   });
   $('#clear-all').addEventListener('click', () => {
     if (confirm('Erase every logged meal and snack? This can\'t be undone.')) { state.entries = []; save(); render(); }
@@ -2178,7 +2172,7 @@
     saveQuiet: (s) => { applyingRemote = true; state = s; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} applyingRemote = false; },
     replace: (s) => { applyingRemote = true; state = s; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
       plateItems = (state.plateDraft || []).slice(); render(); applyingRemote = false; },
-    esc, toast: (m) => toast(m)
+    fresh: freshState, esc, toast: (m) => toast(m)
   };
 
   render();

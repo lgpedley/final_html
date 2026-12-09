@@ -1431,3 +1431,5 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .gate-logo { width: 56px; height: 56px; }
 .gate-sub { margin: 0 0 14px; }
 .gate-card .acct-form .btn { justify-self: stretch; }
+.acct-form label.acct-keep { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
+.acct-form label.acct-keep input { width: auto; margin-top: 3px; }

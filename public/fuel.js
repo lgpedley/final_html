@@ -604,7 +604,7 @@
     syncPlanWithLog();
     document.body.classList.toggle('no-cal', !state.settings.calories);
     $('#cal-toggle').checked = state.settings.calories;
-    renderToday(); renderWeek(); renderRecipe(); renderLearn(); renderFoods(); renderPlan(); renderPlannedToday(); renderIdeas(); renderPantry(); renderExtras(); renderFavs(); renderInstall(); renderPlateBuilder(); renderStickerBook();
+    renderToday(); renderWeek(); renderRecipe(); renderLearn(); renderFoods(); renderPlan(); renderPlannedToday(); renderIdeas(); renderPantry(); renderExtras(); renderFavs(); renderInstall(); renderPlateBuilder(); renderStickerBook(); renderWater(); renderReminderSettings();
     sketchify(document.body);
   }
 
@@ -2165,6 +2165,136 @@
     if (!(ev.target.closest && ev.target.closest('#pb-drop'))) return;
     ev.preventDefault(); const id = ev.dataTransfer.getData('text/plain'); if (id) plateAdd(id);
   });
+
+  /* ===============================================================
+     GENTLE REMINDERS: water + "it's been a while since you ate"
+     Settings and water counts live in the synced state. When a nudge
+     last showed (and any "remind me later") stays on this device.
+     Reminders run while the app is open, even in a background tab.
+     =============================================================== */
+  const REM_DEFAULTS = { water: true, waterEvery: 2, meal: true, mealAfter: 4, from: 8, to: 22, notify: false };
+  const REM_LOCAL = 'gentleplate.reminders';
+  const HOUR = 36e5;
+  function remSettings() { return Object.assign({}, REM_DEFAULTS, state.settings.reminders || {}); }
+  function setRem(patch) { state.settings.reminders = Object.assign(remSettings(), patch); save(); renderReminderSettings(); checkReminders(); }
+  function remLocal() { try { return JSON.parse(localStorage.getItem(REM_LOCAL)) || {}; } catch (e) { return {}; } }
+  function setRemLocal(patch) { try { localStorage.setItem(REM_LOCAL, JSON.stringify(Object.assign(remLocal(), patch))); } catch (e) {} }
+
+  function waterToday() { const w = (state.water || {})[isoDate(new Date())]; return w || { n: 0, last: 0 }; }
+  function addWater(delta) {
+    const k = isoDate(new Date()), w = waterToday();
+    state.water = state.water || {};
+    // keep two weeks of water counts, that's plenty
+    Object.keys(state.water).forEach(d => { if (Date.now() - new Date(d + 'T12:00') > 14 * 864e5) delete state.water[d]; });
+    const n = Math.max(0, w.n + delta);
+    state.water[k] = { n, last: delta > 0 ? Date.now() : w.last };
+    save(); renderWater();
+    if (delta > 0) { closeNudge('water'); toast(pick(['💧 Nice sip', '💧 Your body says thanks', '💧 Hydrated and doing great', '💧 Every glass counts'])); }
+  }
+  function renderWater() {
+    const box = $('#water-today'); if (!box) return;
+    const w = waterToday(), drops = Math.min(w.n, 12);
+    box.innerHTML = '<div class="water-head"><h2>💧 Water today</h2><span class="water-n">' + w.n + (w.n === 1 ? ' glass' : ' glasses') + '</span></div>'
+      + '<div class="water-drops" aria-hidden="true">' + (drops ? '💧'.repeat(drops) + (w.n > 12 ? ' +' + (w.n - 12) : '') : '<span class="muted">No glasses logged yet, and that\'s okay.</span>') + '</div>'
+      + '<div class="water-actions"><button type="button" class="btn small" data-water="1">+ I had a glass</button>'
+      + (w.n ? '<button type="button" class="btn small ghost inline" data-water="-1" aria-label="Take one glass off">−</button>' : '')
+      + '</div><p class="muted">' + (w.last ? 'Last glass at ' + fmtTime(w.last) + '. ' : '') + 'Tea, milk, juice and soup count too.</p>';
+  }
+
+  function hourLabel(h) { const ap = h < 12 || h === 24 ? 'am' : 'pm', x = h % 12 || 12; return x + ' ' + ap; }
+  function renderReminderSettings() {
+    const r = remSettings();
+    $('#rem-water').checked = r.water; $('#rem-meal').checked = r.meal;
+    $('#rem-water-every').value = String(r.waterEvery); $('#rem-meal-after').value = String(r.mealAfter);
+    $('#rem-water-every').disabled = !r.water; $('#rem-meal-after').disabled = !r.meal;
+    const opts = (sel) => Array.from({ length: 25 }, (_, h) => '<option value="' + h + '"' + (h === sel ? ' selected' : '') + '>' + (h === 0 ? 'midnight' : h === 24 ? 'midnight' : hourLabel(h)) + '</option>').join('');
+    $('#rem-from').innerHTML = opts(r.from); $('#rem-to').innerHTML = opts(r.to);
+    const nb = $('#rem-notify-box');
+    if (!('Notification' in window)) nb.innerHTML = '<p class="muted">Reminders show up inside Gentle Plate while it\'s open. This browser can\'t show pop-up notifications.</p>';
+    else if (Notification.permission === 'denied') nb.innerHTML = '<p class="muted">Pop-up notifications are blocked for this site, so reminders show inside the app only. You can allow them in your browser\'s site settings.</p>';
+    else nb.innerHTML = '<label class="switch"><input type="checkbox" id="rem-notify"' + (r.notify && Notification.permission === 'granted' ? ' checked' : '') + '><span>Also pop up a notification when I\'m in another tab or app</span></label>'
+      + '<p class="muted">Reminders work while Gentle Plate is open (a background tab is fine). Phones pause apps that are closed, so they won\'t ring then.</p>';
+  }
+
+  const NUDGE_TEXT = {
+    water: ['Water break? A few sips is plenty 💧', 'Time for a little water. Your brain will thank you 💧', 'Friendly reminder to grab a drink 💧', 'Hydration check! Even half a glass counts 💧'],
+    meal: ['It\'s been about {h} hours since you last ate. A snack totally counts 💛', 'Hey, it\'s been a while since your last bite. Something small sounds nice right now 💛', 'About {h} hours since you ate. Your body runs better with fuel, whenever you\'re ready 💛', 'Snack o\'clock? It\'s been around {h} hours 💛']
+  };
+  function inWindow(r, d) { const h = d.getHours() + d.getMinutes() / 60; return r.from <= r.to ? h >= r.from && h < r.to : h >= r.from || h < r.to; }
+  function windowStart(r, now) { const s = new Date(now); s.setHours(r.from, 0, 0, 0); if (s > now) s.setDate(s.getDate() - 1); return +s; }
+  function lastAteAt() { let t = 0; state.entries.forEach(e => { const x = +new Date(e.ts); if (x <= Date.now() && x > t) t = x; }); return t; }
+
+  function checkReminders() {
+    const r = remSettings(), now = new Date(), loc = remLocal();
+    if (document.getElementById('login-gate') && !document.getElementById('login-gate').hidden) return;
+    if (!inWindow(r, now)) return;
+    const start = windowStart(r, now);
+    // meal first: it matters more than water if both are due
+    if (r.meal && !openNudge) {
+      const since = Math.max(lastAteAt(), start, loc.mealShown || 0);
+      if (+now - since >= r.mealAfter * HOUR) {
+        const hrs = Math.round((+now - Math.max(lastAteAt(), start)) / HOUR);
+        setRemLocal({ mealShown: +now }); showNudge('meal', pick(NUDGE_TEXT.meal).replace('{h}', hrs)); return;
+      }
+    }
+    if (r.water && !openNudge) {
+      const since = Math.max(waterToday().last || 0, start, loc.waterShown || 0);
+      if (+now - since >= r.waterEvery * HOUR) { setRemLocal({ waterShown: +now }); showNudge('water', pick(NUDGE_TEXT.water)); }
+    }
+  }
+
+  let openNudge = null;
+  function showNudge(kind, msg) {
+    closeNudge();
+    const el = document.createElement('div');
+    el.className = 'nudge nudge-' + kind; el.setAttribute('role', 'alert'); el.dataset.kind = kind;
+    el.innerHTML = '<p>' + esc(msg) + '</p><div class="nudge-actions">'
+      + (kind === 'water' ? '<button type="button" class="btn small" data-water="1">💧 I had some water</button>'
+                          : '<button type="button" class="btn small" data-nudge="log">Log something</button><button type="button" class="btn small ghost inline" data-nudge="ate">I already ate</button>')
+      + '<button type="button" class="btn small ghost inline" data-nudge="later">Remind me in 30 min</button></div>'
+      + '<button type="button" class="nudge-x" data-nudge="close" aria-label="Dismiss">×</button>';
+    document.body.appendChild(el); openNudge = el;
+    const r = remSettings();
+    if (r.notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      const opts = { body: msg, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'gp-' + kind };
+      (navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration() : Promise.resolve(null))
+        .then(reg => reg ? reg.showNotification('Gentle Plate', opts) : new Notification('Gentle Plate', opts)).catch(() => {});
+    }
+  }
+  function closeNudge(kind) { if (openNudge && (!kind || openNudge.dataset.kind === kind)) { openNudge.remove(); openNudge = null; } }
+
+  document.addEventListener('click', (ev) => {
+    const w = ev.target.closest('[data-water]'); if (w) { addWater(+w.dataset.water); return; }
+    const b = ev.target.closest('[data-nudge]'); if (!b || !openNudge) return;
+    const kind = openNudge.dataset.kind, act = b.dataset.nudge;
+    if (act === 'later') {   // pretend it last showed so the next one lands 30 minutes from now
+      const r = remSettings(), every = (kind === 'meal' ? r.mealAfter : r.waterEvery) * HOUR;
+      setRemLocal({ [kind + 'Shown']: Date.now() - every + 30 * 6e4 }); toast('⏰ I\'ll check back in 30 minutes');
+    }
+    if (act === 'log') {
+      document.querySelector('.tabs button[data-tab="today"]').click();
+      $('#log-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const nowBtn = document.querySelector('[data-when="now"]'); if (nowBtn) nowBtn.click();
+    }
+    if (act === 'ate') { document.querySelector('.tabs button[data-tab="today"]').click(); $('#log-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast('💛 Glad you ate! Log it if you like'); }
+    closeNudge();
+  });
+  $('#rem-water').addEventListener('change', (ev) => setRem({ water: ev.target.checked }));
+  $('#rem-meal').addEventListener('change', (ev) => setRem({ meal: ev.target.checked }));
+  $('#rem-water-every').addEventListener('change', (ev) => setRem({ waterEvery: +ev.target.value }));
+  $('#rem-meal-after').addEventListener('change', (ev) => setRem({ mealAfter: +ev.target.value }));
+  $('#rem-from').addEventListener('change', (ev) => setRem({ from: +ev.target.value }));
+  $('#rem-to').addEventListener('change', (ev) => setRem({ to: +ev.target.value }));
+  document.addEventListener('change', async (ev) => {
+    if (ev.target.id !== 'rem-notify') return;
+    if (!ev.target.checked) { setRem({ notify: false }); return; }
+    const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    setRem({ notify: p === 'granted' });
+    if (p === 'granted') toast('🔔 Notifications on');
+  });
+  setInterval(checkReminders, 60e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminders(); });
+  setTimeout(checkReminders, 4000);   // give the page (and sync) a moment first
 
   // hooks for sync.js
   window.GP = {

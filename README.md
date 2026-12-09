@@ -9,6 +9,8 @@ Plain HTML, CSS and JavaScript with no build step. Data is saved only in your br
 - `public/fuel.js`: logging, encouragement, charts, recipes
 - `public/mobile.js`: phone layout (700px wide or less): bottom tab bar, fold-up cards (tap a heading), Plan one day at a time, swipeable idea cards. Styles are in the "Phone layout" block at the end of `fuel.css`.
 
+Gentle reminders: a water tracker on the Today tab, plus nudges to drink water every few hours and to eat when it has been a while since the last logged meal or snack. They are set in My foods → Settings (on by default, 8 am to 10 pm), show as a small banner in the app, and can also pop up a browser notification. They only run while the app is open (a background tab is fine); reminders when the app is fully closed would need Web Push.
+
 Hosted on Cloudflare Workers. `wrangler.jsonc` serves the `public/` folder and runs `src/worker.js`, which adds a small `/api/sync` endpoint backed by Workers KV (binding `SYNC`) for syncing between devices.
 
 Accounts: the app opens on a login screen. People log in, or create an account, with an email address or a phone number plus a password (`/api/auth/signup` and `/api/auth/login` in `src/worker.js`). Passwords are stored only as salted PBKDF2 hashes in the same KV namespace, and logging in on any device loads that account's synced data. A login lasts 24 hours (a session token kept in KV with a 24 hour expiry), then the login screen comes back. After 10 wrong passwords an account is locked for 15 minutes. There is no password reset yet, since that needs an email or SMS service.

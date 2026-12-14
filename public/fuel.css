@@ -1290,22 +1290,7 @@ body.mag[data-theme="bubblegum"] { --p-bg: #FBE4EE; }
 .sticker-badge .ico { width: 44px; height: 44px; margin-bottom: 2px; color: #1C1A14; }
 .sticker-badge b { font-family: "Caveat", cursive; font-size: 1.45rem; line-height: 1; }
 .sticker-badge span { font: 500 .58rem "DM Mono", monospace; text-transform: uppercase; letter-spacing: .08em; margin-top: 3px; }
-.sticker-pop { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: rgba(36,48,26,.35); cursor: pointer; animation: fadein .2s ease; padding: 16px; }
-.sticker-pop.out { opacity: 0; transition: opacity .3s; }
-.pop-title { font-family: "Caveat", cursive; font-size: 2.4rem; color: #FFFBF4; margin: 0 0 18px; text-shadow: 0 2px 0 #24301A; }
-.pop-hint { font: 500 .7rem "DM Mono", monospace; text-transform: uppercase; letter-spacing: .1em; color: #FFFBF4; margin-top: 22px; }
-.pop-row { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
-.pop-row .sticker-badge { animation: stick .55s cubic-bezier(.2,1.6,.4,1) both; }
-.pop-row .sticker-badge:nth-child(2) { animation-delay: .12s; } .pop-row .sticker-badge:nth-child(3) { animation-delay: .24s; }
-@keyframes stick { from { transform: scale(.2) rotate(-40deg); opacity: 0; } to { transform: scale(1) rotate(var(--rot)); opacity: 1; } }
 @keyframes fadein { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pop-row .sticker-badge { animation: none; } }
-.sticker-grid { display: flex; flex-wrap: wrap; gap: 26px; padding: 10px 6px; }
-.sb-item { position: relative; }
-.sb-item .sticker-badge { width: 112px; height: 112px; }
-.sb-item .sticker-badge b { font-size: 1.25rem; }
-.sb-count { position: absolute; right: -6px; bottom: -4px; background: #1C1A14; color: #FFFBF4; font: 600 .75rem "DM Mono", monospace; padding: 2px 7px; border-radius: 999px; font-style: normal; }
 .sticker-badge { padding: 16px; } .sticker-badge span { font-size: .52rem; }
 
 .pb-fact { margin: 6px 0 4px; animation: factin .35s ease; }

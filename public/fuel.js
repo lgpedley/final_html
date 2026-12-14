@@ -604,7 +604,7 @@
     syncPlanWithLog();
     document.body.classList.toggle('no-cal', !state.settings.calories);
     $('#cal-toggle').checked = state.settings.calories;
-    renderToday(); renderWeek(); renderRecipe(); renderLearn(); renderFoods(); renderPlan(); renderPlannedToday(); renderIdeas(); renderPantry(); renderExtras(); renderFavs(); renderInstall(); renderPlateBuilder(); renderStickerBook(); renderWater(); renderReminderSettings();
+    renderToday(); renderWeek(); renderRecipe(); renderLearn(); renderFoods(); renderPlan(); renderPlannedToday(); renderIdeas(); renderPantry(); renderExtras(); renderFavs(); renderInstall(); renderPlateBuilder(); renderWater(); renderReminderSettings();
     sketchify(document.body);
   }
 
@@ -1284,7 +1284,7 @@
   function showCheer(entry) {
     const ch = $('#cheer'); ch.innerHTML = cheerFor(entry); ch.hidden = false; sketchify(ch);
     ch.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    celebrate(entry);
+    confetti();
   }
 
   // ---- picker dialog ----
@@ -1940,7 +1940,7 @@
   }
 
   /* ===============================================================
-     CONFETTI + STICKERS
+     CONFETTI + STICKER BADGE
      =============================================================== */
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CONF_COLORS = ['#F3B3D3', '#C8C46C', '#EE6A3C', '#24301A', '#FFFBF4', '#6B1F2A'];
@@ -1964,48 +1964,10 @@
       ], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.15,.8,.3,1)' }).onfinish = () => el.remove();
     }
   }
-  const GROUP_WORD = { carbs: 'Carbs', protein: 'Protein', veg: 'Veggies', fruit: 'Fruit', dairy: 'Dairy' };
-  function stickersFor(entry) {
-    const out = [], h = hourOf(entry.ts);
-    const today = entriesOn(entry.ts).filter(e => e.id !== entry.id);
-    if (h < 12 && !today.some(e => hourOf(e.ts) < 12)) out.push({ key: 'early', label: 'Early Bird', sub: 'ate before noon!', icon: 'sun', bg: '#C8C46C' });
-    const since = new Date(entry.ts); since.setDate(since.getDate() - 6); since.setHours(0, 0, 0, 0);
-    const seen = new Set();
-    state.entries.filter(e => e.id !== entry.id && new Date(e.ts) >= since && new Date(e.ts) <= new Date(entry.ts)).forEach(e => groupsOf(e).forEach(g => seen.add(g)));
-    [...groupsOf(entry)].filter(g => GROUP_WORD[g] && !seen.has(g)).forEach(g =>
-      out.push({ key: 'new-' + g, label: 'New: ' + GROUP_WORD[g] + '!', sub: 'first this week', icon: GROUP_ICON[g], bg: '#F3B3D3' }));
-    if (entry.plate) out.push({ key: 'plate', label: 'Plate Artist', sub: 'plate of the week', icon: 'plate', bg: '#EE6A3C' });
-    return out;
-  }
   function stickerHTML(s, rot) {
     return '<div class="sticker-badge" style="--bg:' + s.bg + ';--rot:' + rot + 'deg"><svg class="ico"><use href="#i-' + s.icon + '"/></svg>'
       + '<b>' + esc(s.label) + '</b><span>' + esc(s.sub) + '</span></div>';
   }
-  function celebrate(entry) {
-    confetti();
-    const st = stickersFor(entry); if (!st.length) return;
-    state.stickers = state.stickers || [];
-    st.forEach(s => state.stickers.push({ key: s.key, label: s.label, sub: s.sub, icon: s.icon, bg: s.bg, ts: entry.ts }));
-    save(); renderStickerBook();
-    const pop = document.createElement('div'); pop.className = 'sticker-pop'; pop.setAttribute('role', 'status');
-    pop.innerHTML = '<p class="pop-title">You earned ' + (st.length > 1 ? st.length + ' stickers' : 'a sticker') + '!</p><div class="pop-row">'
-      + st.map((s, i) => stickerHTML(s, (i % 2 ? 7 : -6))).join('') + '</div><p class="pop-hint">tap to close · saved in your sticker book</p>';
-    document.body.appendChild(pop);
-    const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 300); };
-    pop.addEventListener('click', close); setTimeout(close, 3600);
-  }
-  function renderStickerBook() {
-    const box = $('#sticker-book'); if (!box) return;
-    const all = state.stickers || [];
-    const counts = {}; all.forEach(s => { counts[s.key] = counts[s.key] || Object.assign({ n: 0 }, s); counts[s.key].n++; });
-    const list = Object.values(counts);
-    box.innerHTML = '<h2>⭐ Sticker book</h2>'
-      + (list.length ? '<p class="muted">' + all.length + ' sticker' + (all.length > 1 ? 's' : '') + ' earned. Every one is a moment you took care of yourself.</p><div class="sticker-grid">'
-        + list.map((s, i) => '<div class="sb-item">' + stickerHTML(s, ((i * 37) % 15) - 7) + (s.n > 1 ? '<em class="sb-count">×' + s.n + '</em>' : '') + '</div>').join('') + '</div>'
-        : '<p class="muted">Earn stickers by eating before noon, trying a food group for the first time this week, or building your plate of the week.</p>');
-    sketchify(box);
-  }
-
   /* ===============================================================
      PLATE OF THE WEEK: tap or drag foods onto a big plate
      =============================================================== */

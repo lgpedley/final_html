@@ -1,15 +1,15 @@
 /* Gentle Plate: phone layout helpers.
    On small screens (700px wide or less) this:
    - shows the Plan one day at a time, with a Mon-Sun day picker
-   - lets you fold any card by tapping its heading (remembered per card)
    - adds a count to the shopping list heading
    - puts icons on the tab bar, which CSS moves to the bottom of the screen
-   On bigger screens nothing changes. */
+   On every screen size it also lets you fold any card like a dropdown
+   by clicking or tapping its heading (remembered per card). */
 (function () {
   'use strict';
   const PHONE = window.matchMedia('(max-width: 700px)');
   const FOLD_KEY = 'gentleplate.folds';
-  // cards that start folded on a phone until you open them
+  // cards that start folded until you open them
   const START_FOLDED = ['grocery-card', 'extras-card', 'settings', 'history-card'];
   let folds = {};
   try { folds = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {}; } catch (e) {}
@@ -49,7 +49,6 @@
     });
   }
   function toggle(h) {
-    if (!PHONE.matches) return;
     const card = h.parentElement; if (!card.classList.contains('foldable')) return;
     const folded = !card.classList.contains('folded');
     folds[cardKey(card)] = folded; saveFolds();

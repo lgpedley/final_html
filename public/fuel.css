@@ -1440,6 +1440,17 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
    ================================================================= */
 .tab-ico, .tab-short, .day-strip, .fold-ico, .swipe-hint { display: none; }
 .groc-count { font-family: var(--f-mono); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; font-style: normal; opacity: .85; white-space: nowrap; margin-left: 10px; }
+/* fold-up (dropdown) cards: click or tap the heading, on every screen size */
+main .card.foldable > h2 { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+main .card.foldable > h2 .fold-ico { display: inline-block; float: right; margin: 0 0 0 10px; font-size: .75em; font-style: normal; transition: transform .2s; }
+main .card.foldable > h2:hover .fold-ico { opacity: .7; }
+main .card.foldable > h2:focus-visible { outline: 2px dashed currentColor; outline-offset: 4px; }
+main .card.folded > h2 .fold-ico { transform: rotate(-90deg); }
+main .card.folded > h2::after { display: none !important; }
+main .card.folded > :not(h2) { display: none !important; }
+main .card.folded > h2 { margin-bottom: 0; }
+main .card.folded { padding-top: 14px; padding-bottom: 14px; }
+@media (prefers-reduced-motion: reduce) { main .card.foldable > h2 .fold-ico { transition: none; } }
 @media (max-width: 700px) {
   /* bottom tab bar, where your thumb is */
   body.mag { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
@@ -1462,15 +1473,6 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
   .mag-hero h2.big, .mag-hero h2.big.bubble { font-size: 2.6rem; line-height: 1; margin: 0 0 2px; }
   .mag-hero .sub { font-size: 1.2rem; max-width: 72%; }
   .mag-hero .sticker { width: 58px; height: 58px; padding: 9px; top: 14px; right: 14px; }
-
-  /* fold-up cards: tap the heading */
-  main .card.foldable > h2 { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .fold-ico { display: inline-block; float: right; margin: 0 0 0 10px; font-size: .75em; font-style: normal; transition: transform .2s; }
-  main .card.folded > h2 .fold-ico { transform: rotate(-90deg); }
-  main .card.folded > h2::after { display: none !important; }
-  main .card.folded > :not(h2) { display: none !important; }
-  main .card.folded > h2 { margin-bottom: 0; }
-  main .card.folded { padding-top: 14px; padding-bottom: 14px; }
 
   /* long notes and research facts show 2 lines until tapped */
   main .clamp:not(.open), main .fact:not(.open) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }

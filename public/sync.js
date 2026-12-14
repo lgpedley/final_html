@@ -8,6 +8,8 @@
    - The app opens on a login screen. Log in with an email or phone
      number and a password; a login lasts 24 hours, then the login
      screen comes back. Every device you log in on shares the same data.
+   - Once logged in, Settings → "Your account & sync" lets you change
+     your email, add or change a phone number, and change your password.
    ===================================================================== */
 (function () {
   'use strict';
@@ -148,7 +150,7 @@
   // the 24 hours are up (or the server ended the session): back to the login screen
   function expire(msg) {
     if (!acct) return;
-    acct = null; saveAcct(); status = 'off';
+    acct = null; saveAcct(); status = 'off'; profile = null; editing = null; editMsg = '';
     authMode = 'login'; authMsg = msg || 'Your login lasts 24 hours. Please log in again.';
     render();
   }
@@ -172,12 +174,13 @@
       if (!res.ok || !out.token) { authMsg = AUTH_ERRORS[out.error] || 'Something went wrong. Please try again.'; return; }
       let last = null; try { last = localStorage.getItem(LAST_LOGIN_KEY); } catch (e) {}
       acct = { login: out.login, type: out.type, token: out.token, expiresAt: out.expiresAt };
+      profile = out.uid ? out : null; editing = null; editMsg = '';
       // Same person as last time on this device: combine as usual (keeps changes made offline).
       // Anyone else: this device switches to their own account's data, or a blank app for a new account,
-      // unless they ticked "keep what's on this device".
-      if (out.login !== last && !keep) acct.fromAccount = true;
+      // unless they ticked "keep what's on this device". (Older versions saved the login here, newer ones the account id.)
+      if (last !== out.uid && last !== out.login && !keep) acct.fromAccount = true;
       saveAcct();
-      try { localStorage.setItem(LAST_LOGIN_KEY, out.login); } catch (e) {}
+      try { localStorage.setItem(LAST_LOGIN_KEY, out.uid || out.login); } catch (e) {}
       try { localStorage.removeItem(CODE_KEY); } catch (e) {}
       code = null; keyHash = null; lastSync = null; status = 'off';
       GP.toast(authMode === 'signup' ? 'Account created. You\'re logged in' : 'Welcome back! You\'re logged in');
@@ -247,29 +250,154 @@
     }
     gate.hidden = true; gate.innerHTML = ''; document.body.classList.remove('gated');
     if (!box) return;
+    // two parts: the status (redrawn often) and the account editor (redrawn only when it changes, so typing isn't lost)
+    if (!document.getElementById('acct-status')) { box.innerHTML = '<div id="acct-status"></div><div id="acct-edit"></div>'; renderEdit(); }
     const until = new Date(acct.expiresAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-    box.innerHTML = '<p class="acct-who">Logged in as <b>' + esc(acct.login) + '</b></p>'
+    document.getElementById('acct-status').innerHTML = '<p class="acct-who">Logged in as <b>' + esc(showLogin(acct.login)) + '</b></p>'
       + '<p class="sync-status">' + esc(statusMsg()) + '</p>'
       + '<p class="muted">You\'ll stay logged in until ' + esc(until) + '.</p>'
       + '<div class="pb-actions"><button type="button" class="btn small" id="sync-now">Sync now</button>'
       + '<button type="button" class="linkish" id="acct-logout">Log out</button></div>';
+    if (!profile && !profileBusy) loadProfile();
+  }
+
+  // ---- edit account: email, phone number, password ----
+  let profile = null, profileBusy = false, editing = null, editMsg = '', editBusy = false, editOpen = false;
+  const EDIT_ERRORS = {
+    wrong: 'That isn\'t your current password.',
+    locked: 'Too many tries. Please wait 15 minutes and try again.',
+    taken: 'That\'s already used by another account.',
+    'bad-email': 'That doesn\'t look like an email address.',
+    'bad-phone': 'Enter a phone number with its area code, like (555) 123-4567.',
+    'bad-password': 'New passwords need at least 8 characters.',
+    'only-one': 'You need an email or a phone number to log in, so you can\'t remove both.',
+    'not-setup': 'Accounts are almost ready. The site needs one setup step in Cloudflare.'
+  };
+  // "+15551234567" -> "(555) 123-4567"; other countries stay as typed in full
+  function showPhone(p) { const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(p || ''); return m ? '(' + m[1] + ') ' + m[2] + '-' + m[3] : (p || ''); }
+  function showLogin(l) { return String(l || '').charAt(0) === '+' ? showPhone(l) : (l || ''); }
+  async function loadProfile() {
+    if (!acct) return;
+    profileBusy = true;
+    try {
+      const res = await fetch('/api/account', { headers: { 'Authorization': 'Bearer ' + acct.token }, cache: 'no-store' });
+      if (res.status === 401) { expire(); return; }
+      const out = await res.json().catch(() => ({}));
+      if (res.ok && out.uid) { profile = out; renderEdit(); }
+    } catch (e) {} finally { profileBusy = false; }
+  }
+  function editRow(kind, label, value) {
+    return '<div class="acct-row"><span class="acct-k">' + label + '</span>'
+      + '<span class="acct-v' + (kind === 'email' ? '' : ' nowrap') + '">' + (value ? esc(value) : '<i class="muted">none yet</i>') + '</span>'
+      + '<span class="acct-btns"><button type="button" class="linkish" data-edit="' + kind + '">' + (value || kind === 'password' ? 'Change' : 'Add') + '</button>'
+      + (value && kind !== 'password' ? '<button type="button" class="linkish" data-remove="' + kind + '">Remove</button>' : '') + '</span></div>';
+  }
+  function editForm() {
+    if (!editing) return '';
+    const pw = (id, label, ac) => '<label>' + label + '<input type="password" id="' + id + '" autocomplete="' + ac + '" minlength="8" required></label>';
+    let fields = '', title = '';
+    if (editing === 'password') {
+      title = 'Change your password';
+      fields = pw('ed-cur', 'Current password', 'current-password') + pw('ed-new', 'New password', 'new-password') + pw('ed-new2', 'Confirm new password', 'new-password')
+        + '<p class="muted">Your other devices will be logged out. This one stays logged in.</p>';
+    } else if (editing.indexOf('remove-') === 0) {
+      const kind = editing.slice(7);
+      title = 'Remove your ' + (kind === 'email' ? 'email' : 'phone number');
+      fields = '<p class="muted">You won\'t be able to log in with ' + esc(kind === 'email' ? profile.email : showPhone(profile.phone)) + ' any more.</p>'
+        + pw('ed-cur', 'Current password', 'current-password');
+    } else {
+      const isEmail = editing === 'email', has = profile[editing];
+      title = (has ? 'Change' : 'Add') + ' your ' + (isEmail ? 'email' : 'phone number');
+      fields = '<label>' + (isEmail ? 'Email address' : 'Phone number')
+        + '<input type="text" inputmode="' + (isEmail ? 'email' : 'tel') + '" id="ed-val" autocomplete="' + (isEmail ? 'email' : 'tel') + '" autocapitalize="off" spellcheck="false" placeholder="' + (isEmail ? 'you@example.com' : '(555) 123-4567') + '" required></label>'
+        + pw('ed-cur', 'Current password', 'current-password')
+        + '<p class="muted">You can log in with either your email or your phone number.</p>';
+    }
+    return '<form id="acct-edit-form" class="acct-form acct-edit-form" novalidate><h4>' + esc(title) + '</h4>' + fields
+      + (editMsg ? '<p class="acct-msg" role="alert">' + esc(editMsg) + '</p>' : '')
+      + '<div class="pb-actions"><button type="submit" class="btn small"' + (editBusy ? ' disabled' : '') + '>' + (editBusy ? 'One moment…' : 'Save') + '</button>'
+      + '<button type="button" class="linkish" data-edit-cancel="1">Cancel</button></div></form>';
+  }
+  function renderEdit() {
+    const el = document.getElementById('acct-edit');
+    if (!el || !acct) return;
+    // keep what the person typed when the form redraws
+    const typed = {}; el.querySelectorAll('input').forEach(i => { typed[i.id] = i.value; });
+    const body = !profile ? '<p class="muted">Loading your account details…</p>'
+      : editRow('email', 'Email', profile.email) + editRow('phone', 'Phone', showPhone(profile.phone)) + editRow('password', 'Password', '••••••••')
+        + editForm();
+    el.innerHTML = '<details class="acct-edit"' + (editOpen ? ' open' : '') + '><summary>✏️ Edit account: email, phone, password</summary>' + body + '</details>';
+    Object.keys(typed).forEach(id => { const i = el.querySelector('#' + id); if (i) i.value = typed[id]; });
+  }
+  async function submitEdit() {
+    if (editBusy || !acct || !editing) return;
+    const el = document.getElementById('acct-edit');
+    const val = (id) => { const i = el.querySelector('#' + id); return i ? i.value : ''; };
+    const password = val('ed-cur');
+    let path, body;
+    if (!password) { editMsg = 'Enter your current password to save changes.'; renderEdit(); return; }
+    if (editing === 'password') {
+      if (val('ed-new').length < 8) { editMsg = EDIT_ERRORS['bad-password']; renderEdit(); return; }
+      if (val('ed-new') !== val('ed-new2')) { editMsg = 'Those new passwords don\'t match.'; renderEdit(); return; }
+      path = 'password'; body = { password, newPassword: val('ed-new') };
+    } else if (editing.indexOf('remove-') === 0) {
+      path = 'contact'; body = { password, kind: editing.slice(7), value: '' };
+    } else {
+      if (!val('ed-val').trim()) { editMsg = editing === 'email' ? 'Enter an email address.' : 'Enter a phone number.'; renderEdit(); return; }
+      path = 'contact'; body = { password, kind: editing, value: val('ed-val') };
+    }
+    editBusy = true; editMsg = ''; renderEdit();
+    let done = '';
+    try {
+      const res = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + acct.token }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (out.error === 'expired') { editBusy = false; expire(); return; }
+      if (!res.ok || !out.uid) { editMsg = EDIT_ERRORS[out.error] || 'Something went wrong. Please try again.'; return; }
+      done = editing === 'password' ? 'Password changed' : body.value ? (editing === 'email' ? 'Email saved' : 'Phone number saved') : 'Removed';
+      profile = out;
+      acct.login = out.login; acct.type = out.type;
+      if (out.token) { acct.token = out.token; acct.expiresAt = out.expiresAt; }
+      saveAcct();
+      try { localStorage.setItem(LAST_LOGIN_KEY, out.uid); } catch (e) {}
+      editing = null;
+    } catch (e) {
+      editMsg = navigator.onLine === false ? 'You\'re offline. Connect to the internet to change your account.' : 'Something went wrong. Please try again.';
+    } finally {
+      editBusy = false;
+      const el2 = document.getElementById('acct-edit');
+      if (done && el2) el2.querySelectorAll('input').forEach(i => { i.value = ''; });   // don't carry passwords over
+      renderEdit(); if (done) { render(); GP.toast(done); }
+    }
   }
   document.addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.auth) { authMode = t.dataset.auth; authMsg = ''; render(); return; }
+    if (t.dataset.edit || t.dataset.remove || t.dataset.editCancel) {
+      editing = t.dataset.editCancel ? null : t.dataset.edit || 'remove-' + t.dataset.remove;
+      editMsg = '';
+      const el = document.getElementById('acct-edit'); if (el) el.querySelectorAll('input').forEach(i => { i.value = ''; });
+      renderEdit();
+      const first = document.querySelector('#acct-edit-form input'); if (first) first.focus();
+      return;
+    }
     if (t.id === 'acct-logout') {
       if (!confirm('Log out? You\'ll need to log in again to use Gentle Plate on this device.')) return;
       const token = acct && acct.token;
       syncNow().finally(() => {   // save the latest changes first
         if (token) fetch('/api/auth/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } }).catch(() => {});
-        acct = null; saveAcct(); status = 'off'; authMode = 'login'; authMsg = ''; render();
+        acct = null; saveAcct(); status = 'off'; authMode = 'login'; authMsg = '';
+        profile = null; editing = null; editMsg = ''; render();
       });
       return;
     }
     if (t.id === 'sync-now') syncNow();
   });
 
-  document.addEventListener('submit', (ev) => { if (ev.target.id === 'acct-form') { ev.preventDefault(); submitAuth(); } });
+  document.addEventListener('submit', (ev) => {
+    if (ev.target.id === 'acct-form') { ev.preventDefault(); submitAuth(); }
+    if (ev.target.id === 'acct-edit-form') { ev.preventDefault(); submitEdit(); }
+  });
+  document.addEventListener('toggle', (ev) => { if (ev.target.classList && ev.target.classList.contains('acct-edit')) editOpen = ev.target.open; }, true);
 
   window.GPSync = { changed, syncNow, _merge: merge, _stamp: stamp };
   render();

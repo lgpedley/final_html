@@ -9,6 +9,8 @@ Plain HTML, CSS and JavaScript with no build step. Data is saved only in your br
 - `public/fuel.js`: logging, encouragement, charts, recipes
 - `public/mobile.js`: phone layout (700px wide or less): bottom tab bar, fold-up cards (tap a heading), Plan one day at a time, swipeable idea cards. Styles are in the "Phone layout" block at the end of `fuel.css`.
 
+For someone who doesn't eat fruit or veggies: the Ideas tab opens with a card on getting fiber, potassium, vitamin C and protein from other foods, hiding veggies where they can't be tasted, easy lighter swaps, and things to ask the doctor about with Parkinson's (protein and levodopa timing, constipation, swallowing, exercise). My foods → Settings → "Make it easier" has two switches: **Bigger text and buttons** (zooms the whole app about 20% for easier reading and tapping) and **I don't eat fruit or veggies** (the app stops suggesting fruit and veggies in its nudges and food ideas).
+
 Gentle reminders: a water tracker on the Today tab, plus nudges to drink water every few hours and to eat when it has been a while since the last logged meal or snack. They are set in My foods → Settings (on by default, 8 am to 10 pm), show as a small banner in the app, and can also pop up a browser notification. They only run while the app is open (a background tab is fine); reminders when the app is fully closed would need Web Push.
 
 Hosted on Cloudflare Workers. `wrangler.jsonc` serves the `public/` folder and runs `src/worker.js`, which adds a small `/api/sync` endpoint backed by Workers KV (binding `SYNC`) for syncing between devices.

@@ -323,6 +323,8 @@
   function entriesOn(d) { const k = dayKey(d); return state.entries.filter(e => dayKey(e.ts) === k).sort((a, b) => new Date(a.ts) - new Date(b.ts)); }
   function groupsOf(entry) { const s = new Set(); entry.foods.forEach(f => f.groups.forEach(g => s.add(g))); return s; }
   function hasFood(entry, word) { return entry.foods.some(f => f.name.toLowerCase().includes(word)); }
+  // "I don't eat fruit or veggies" setting: never nudge toward those two groups
+  function nudgeable(g) { return !(state.settings.noProduce && (g === 'veg' || g === 'fruit')); }
   function likedIn(group) { return state.foods.filter(f => f.groups.includes(group)).map(f => f.name); }
   function factHTML(key) {
     const f = typeof key === 'string' ? FACTS[key] : key; if (!f) return '';
@@ -385,10 +387,10 @@
   /* What to add next, and why, shown right after logging */
   function roundOutHTML(entry) {
     const have = groupsOf(entry);
-    const missing = ['protein', 'veg', 'fruit', 'dairy', 'carbs'].filter(g => !have.has(g)).slice(0, entry.type === 'snack' ? 2 : 3);
+    const missing = ['protein', 'veg', 'fruit', 'dairy', 'carbs'].filter(g => !have.has(g) && nudgeable(g)).slice(0, entry.type === 'snack' ? 2 : 3);
     const levels = {}; GROUP_KEYS.forEach(g => levels[g] = have.has(g) ? 1 : 0);
     let s = '<div class="roundout"><div class="plate-wrap">' + plateSVG(levels) + '<p class="cap">This ' + entry.type + '\'s plate</p></div><div class="roundout-body">';
-    if (!missing.length) return s + '<h3>🌈 Every food group in one go. Beautifully balanced!</h3></div></div>';
+    if (!missing.length) return s + '<h3>' + (state.settings.noProduce ? '💪 Nicely rounded out. Good one!' : '🌈 Every food group in one go. Beautifully balanced!') + '</h3></div></div>';
     s += '<h3>To round out your next ' + entry.type + ', try adding:</h3><ul class="addlist">';
     s += missing.map(g => {
       const G = GROUPS[g], f = dailyFact(g), mine = likedIn(g);
@@ -412,7 +414,7 @@
     const meals = day.filter(e => e.type === 'meal').length;
     const snacks = day.length - meals;
     const all = new Set(); day.forEach(e => groupsOf(e).forEach(g => all.add(g)));
-    const missing = ['protein', 'veg', 'fruit'].filter(g => !all.has(g));
+    const missing = ['protein', 'veg', 'fruit'].filter(g => !all.has(g) && nudgeable(g));
     let msg = 'You\'ve fed yourself ' + day.length + ' time' + (day.length > 1 ? 's' : '') + ' today';
     msg += meals ? ' (' + meals + ' meal' + (meals > 1 ? 's' : '') + (snacks ? ', ' + snacks + ' snack' + (snacks > 1 ? 's' : '') : '') + ')' : '';
     msg += '. Proud of you.';
@@ -421,7 +423,9 @@
       const g = missing[0];
       extra = '<p class="tip">💡 Still room today for ' + GROUPS[g].label.toLowerCase() + ', maybe ' + esc(suggestFrom(g)) + '?</p>' + factHTML(dailyFact(g));
     } else {
-      extra = '<p class="tip">🌈 Protein, veggies AND fruit today. That\'s a beautifully balanced day.</p>';
+      extra = state.settings.noProduce
+        ? '<p class="tip">💪 Protein in today. For fiber, beans, oatmeal, popcorn or whole-wheat bread all count.</p>'
+        : '<p class="tip">🌈 Protein, veggies AND fruit today. That\'s a beautifully balanced day.</p>';
     }
     return '<h2>' + greet + '! 💛</h2><p>' + msg + '</p>' + extra;
   }
@@ -604,6 +608,9 @@
     syncPlanWithLog();
     document.body.classList.toggle('no-cal', !state.settings.calories);
     $('#cal-toggle').checked = state.settings.calories;
+    document.body.classList.toggle('big', !!state.settings.big);
+    $('#big-toggle').checked = !!state.settings.big;
+    $('#noproduce-toggle').checked = !!state.settings.noProduce;
     renderToday(); renderWeek(); renderRecipe(); renderLearn(); renderFoods(); renderPlan(); renderPlannedToday(); renderIdeas(); renderPantry(); renderExtras(); renderFavs(); renderInstall(); renderPlateBuilder(); renderWater(); renderReminderSettings();
     sketchify(document.body);
   }
@@ -1043,6 +1050,8 @@
   });
 
   $('#cal-toggle').addEventListener('change', (ev) => { state.settings.calories = ev.target.checked; save(); render(); });
+  $('#big-toggle').addEventListener('change', (ev) => { state.settings.big = ev.target.checked; save(); render(); });
+  $('#noproduce-toggle').addEventListener('change', (ev) => { state.settings.noProduce = ev.target.checked; save(); render(); });
   $('#reset-foods').addEventListener('click', () => {
     if (confirm('Clear your whole food list so you can start over? Your logs stay.')) { state.foods = []; selected = new Set(); save(); render(); }
   });
@@ -1479,7 +1488,7 @@
 
     // ---- food suggestions ----
     const names = likedNames(), hidden = state.hiddenIdeas || [];
-    const scored = IDEA_FOODS.filter(([n]) => !names.includes(n.toLowerCase()) && !hidden.includes(n)).map(([n, g, traits, because, why]) => {
+    const scored = IDEA_FOODS.filter(([n, g]) => !names.includes(n.toLowerCase()) && !hidden.includes(n) && nudgeable(g)).map(([n, g, traits, because, why]) => {
       let s = traits.reduce((a, t) => a + (score[t] || 0), 0);
       if (groupCount[g] === 0) s += 6; else if (groupCount[g] <= 2) s += 3;
       const b = because && likedMatch(because);

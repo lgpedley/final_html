@@ -1526,3 +1526,19 @@ main .card.folded { padding-top: 14px; padding-bottom: 14px; }
 .today-line b { font-size: 1.2rem; }
 .today-sum .muted { margin: 0; font-size: .85rem; }
 @media (max-width: 400px) { .plate-box.mini { flex-basis: 92px; width: 92px; } }
+
+/* ---------------------------------------------------------------
+   "Make it easier" settings: bigger text and buttons, and the
+   no-fruit-and-veggies card on the Ideas tab
+   --------------------------------------------------------------- */
+body.big { zoom: 1.22; }
+body.big .mag-hero { zoom: 0.82; } /* the big decorative banners already fit; keep them as they were */
+body.big .switch input { width: 26px; height: 26px; }
+body.big .btn, body.big .chip, body.big button { min-height: 40px; }
+.no-produce-card .idea .muted { font-size: .78rem; }
+.no-produce-card .idea-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.pd-note { margin-top: 18px; background: var(--buttercup); border-radius: 16px; padding: 14px 18px; }
+.pd-note h3 { margin: 0 0 6px; }
+.pd-note ul { margin: 0 0 8px; padding-left: 1.2em; }
+.pd-note li { margin: 4px 0; }
+.pd-note p { margin: 0; }
